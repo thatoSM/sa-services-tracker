@@ -24,6 +24,7 @@ data "aws_caller_identity" "current" {}
 resource "aws_ecr_repository" "app" {
   name                 = "sa-services-tracker"
   image_tag_mutability = "MUTABLE"
+  force_delete         = true # so "terraform destroy" works even when images are stored
 
   image_scanning_configuration {
     scan_on_push = true
