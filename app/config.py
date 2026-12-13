@@ -21,3 +21,7 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@localhost")
+
+# The status-page poller. It stays off unless you turn it on, so tests and demos never call out.
+POLLER_ENABLED = os.getenv("POLLER_ENABLED", "false").lower() == "true"
+POLL_MINUTES = int(os.getenv("POLL_MINUTES", "5"))

@@ -5,7 +5,7 @@ import sys
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import User
+from app.models import Service, User
 
 ROLES = ("resident", "municipality", "system")
 
@@ -22,7 +22,26 @@ def set_role(email: str, role: str) -> None:
         print(f"{user.email} is now {role}.")
 
 
+def add_statuspage(name: str, url: str, category: str) -> None:
+    if not url.startswith("https://"):
+        raise SystemExit("The status page address must start with https://")
+    with SessionLocal() as session:
+        session.add(Service(name=name, category=category, source="statuspage", source_ref=url))
+        session.commit()
+        print(f"Added {name}. The poller will check {url} when it is switched on.")
+
+
+USAGE = (
+    "Usage:\n"
+    "  python -m app.admin set-role EMAIL ROLE\n"
+    "  python -m app.admin add-statuspage NAME HTTPS_URL CATEGORY"
+)
+
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] != "set-role":
-        raise SystemExit("Usage: python -m app.admin set-role EMAIL ROLE")
-    set_role(sys.argv[2], sys.argv[3])
+    args = sys.argv[1:]
+    if len(args) == 3 and args[0] == "set-role":
+        set_role(args[1], args[2])
+    elif len(args) == 4 and args[0] == "add-statuspage":
+        add_statuspage(args[1], args[2], args[3])
+    else:
+        raise SystemExit(USAGE)

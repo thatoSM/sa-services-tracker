@@ -45,7 +45,7 @@ def advance_stage(
             IncidentUpdate.created_at > utc_now().replace(tzinfo=None) - timedelta(hours=1),
         )
     )
-    if recent >= UPDATES_PER_ACCOUNT_PER_HOUR:
+    if user.role != "system" and recent >= UPDATES_PER_ACCOUNT_PER_HOUR:
         raise StageError("You are updating too fast. Please wait a while.")
     if new_stage <= incident.stage:
         raise StageError(
@@ -75,11 +75,15 @@ def advance_stage(
 
 
 def confidence(session: Session, incident_id: int) -> int:
-    """Count the distinct verified accounts that updated this incident."""
+    """Count the distinct verified people who updated this incident. Automatic checks do not count."""
     count = session.scalar(
         select(func.count(func.distinct(IncidentUpdate.user_id)))
         .join(User, User.id == IncidentUpdate.user_id)
-        .where(IncidentUpdate.incident_id == incident_id, User.verified_at.is_not(None))
+        .where(
+            IncidentUpdate.incident_id == incident_id,
+            User.verified_at.is_not(None),
+            User.role != "system",
+        )
     )
     return count or 0
 
