@@ -1,0 +1,16 @@
+# Local database for development and tests. Passwords here are for your own machine only.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: tracker_local_only
+      POSTGRES_DB: tracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - tracker_pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql
+
+volumes:
+  tracker_pgdata:
