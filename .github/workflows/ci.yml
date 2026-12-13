@@ -53,3 +53,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t sa-services-tracker .
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive
+      # No cloud login is needed. validate only checks the files, it builds nothing.
+      - run: terraform init -backend=false
+      - run: terraform validate
