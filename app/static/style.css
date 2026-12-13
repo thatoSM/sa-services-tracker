@@ -14,3 +14,5 @@ footer { max-width: 52rem; margin: 0 auto; padding: 1rem; color: #555; font-size
 header form.inline { margin: 0; color: #fff; }
 .error { color: #b3261e; }
 form label { display: block; margin-bottom: 0.5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #eee; }

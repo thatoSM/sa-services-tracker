@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ record.area }}{% endblock %}
+{% block content %}
+  <p><a href="/areas">&larr; All suburbs</a></p>
+  <h1>{{ record.area }}</h1>
+  <p>The last {{ record.window_days }} days, counting only incidents that someone confirmed.</p>
+  <ul>
+    <li>Uptime: {{ record.uptime_percent }}%</li>
+    <li>Incidents: {{ record.incident_count }} ({{ record.open_now }} open now)</li>
+    <li>Total downtime: {{ record.downtime_text }}</li>
+    <li>Longest outage: {{ record.longest_outage_text }}</li>
+  </ul>
+  <p>Uptime is the share of time with no confirmed incident open. It comes from public
+  reports, so it is a record of what people reported, not a measurement.</p>
+{% endblock %}
