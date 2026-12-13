@@ -5,6 +5,8 @@ from app.incidents import advance_stage
 from app.models import Area, Incident, Service
 from app.stages import Stage
 
+pytestmark = pytest.mark.usefixtures("people")
+
 
 @pytest.fixture
 def data(session):
@@ -99,3 +101,12 @@ def test_history_page_404(client, data):
 def test_vendored_leaflet_is_served(client):
     assert client.get("/static/vendor/leaflet/leaflet.js").status_code == 200
     assert client.get("/static/map.js").status_code == 200
+
+
+def test_api_confidence_ignores_unverified_accounts(client, session, data):
+    from app.models import IncidentUpdate
+
+    session.add(IncidentUpdate(incident_id=data["on_map"], user_id="mallory", from_stage=1, to_stage=2))
+    session.commit()
+    body = {i["id"]: i for i in client.get("/api/incidents").json()}
+    assert body[data["on_map"]]["confirmed_by"] == 2

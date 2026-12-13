@@ -4,17 +4,19 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.incidents import confidence_label
-from app.models import Area, Incident, IncidentUpdate, Service
+from app.models import Area, Incident, IncidentUpdate, Service, User
 from app.stages import Stage
 
 
 def _people_count():
-    """A subquery: for each incident, how many distinct accounts updated it."""
+    """A subquery: for each incident, how many distinct verified accounts updated it."""
     return (
         select(
             IncidentUpdate.incident_id.label("incident_id"),
             func.count(func.distinct(IncidentUpdate.user_id)).label("people"),
         )
+        .join(User, User.id == IncidentUpdate.user_id)
+        .where(User.verified_at.is_not(None))
         .group_by(IncidentUpdate.incident_id)
         .subquery()
     )

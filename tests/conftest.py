@@ -9,6 +9,7 @@ import app.config  # noqa: F401  (loads .env so TEST_DATABASE_URL can live there
 from app import models
 from app.db import Base
 from app.main import app
+from app.models import User, utc_now
 from app.web import get_db
 
 
@@ -73,3 +74,17 @@ def client(session):
     app.dependency_overrides[get_db] = override
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def people(session):
+    """Verified accounts alice, bob and carol, plus mallory who never verified her email."""
+    now = utc_now()
+    session.add_all(
+        [
+            User(id=name, email=f"{name}@example.com", verified_at=now)
+            for name in ("alice", "bob", "carol")
+        ]
+    )
+    session.add(User(id="mallory", email="mallory@example.com"))
+    session.commit()

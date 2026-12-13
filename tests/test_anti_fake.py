@@ -8,6 +8,8 @@ from app.incidents import advance_stage, confidence, confidence_label
 from app.models import Incident, IncidentUpdate, Service
 from app.stages import Stage, StageError
 
+pytestmark = pytest.mark.usefixtures("people")
+
 
 @pytest.fixture
 def two_incidents(session):
@@ -25,7 +27,9 @@ def test_database_itself_rejects_a_second_update_from_the_same_account(session, 
     """Even code that skips advance_stage() cannot get around the unique constraint."""
     for to_stage in (2, 3):
         session.add(
-            IncidentUpdate(incident_id=incident.id, user_id="alice", from_stage=1, to_stage=to_stage)
+            IncidentUpdate(
+                incident_id=incident.id, user_id="alice", from_stage=1, to_stage=to_stage
+            )
         )
     with pytest.raises(IntegrityError):
         session.commit()
@@ -76,6 +80,29 @@ def test_stages_may_skip_ahead(session, incident):
     assert incident.stage == Stage.FIXING
 
 
-@pytest.mark.parametrize("count, text", [(0, "confirmed by 0 people"), (1, "confirmed by 1 person")])
+@pytest.mark.parametrize(
+    "count, text", [(0, "confirmed by 0 people"), (1, "confirmed by 1 person")]
+)
 def test_label_wording(count, text):
     assert confidence_label(count) == text
+
+
+def test_unverified_account_cannot_update(session, incident):
+    with pytest.raises(StageError):
+        advance_stage(session, incident.id, "mallory", Stage.CONFIRMED)
+    assert confidence(session, incident.id) == 0
+
+
+def test_unknown_account_cannot_update(session, incident):
+    with pytest.raises(StageError):
+        advance_stage(session, incident.id, "made-up-name", Stage.CONFIRMED)
+
+
+def test_confidence_ignores_accounts_that_are_not_verified(session, incident):
+    """Even if an update row exists, only verified accounts count towards confidence."""
+    advance_stage(session, incident.id, "alice", Stage.CONFIRMED)
+    session.add(
+        IncidentUpdate(incident_id=incident.id, user_id="mallory", from_stage=2, to_stage=3)
+    )
+    session.commit()
+    assert confidence(session, incident.id) == 1
