@@ -3,7 +3,7 @@
   {% for i in incidents %}
   <li>
     <a href="/incidents/{{ i.id }}">{{ i.title }}</a>
-    <span class="stage stage-{{ i.stage }}">{{ i.stage }}</span><br>
+    <span class="stage stage-{{ i.stage }}">{{ i.stage|pretty }}</span><br>
     {{ i.service }} ({{ i.category }}) &middot; {{ i.confirmed_label }}
   </li>
   {% endfor %}

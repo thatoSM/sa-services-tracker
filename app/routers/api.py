@@ -15,11 +15,11 @@ Offset = Query(0, ge=0, description="How many rows to skip, for paging.")
 
 @router.get("/incidents")
 def incidents(
-    include_resolved: bool = False,
+    include_restored: bool = False,
     category: str | None = Query(None, description="For example electricity or water."),
     area_id: int | None = None,
     service_id: int | None = None,
-    stage: str | None = Query(None, description="reported, confirmed, fixing or resolved."),
+    stage: str | None = Query(None, description="reported, logged, fault_finding, technicians_fixing or restored."),
     since: datetime | None = Query(
         None, description="Only incidents that started at or after this time."
     ),
@@ -27,18 +27,18 @@ def incidents(
     offset: int = Offset,
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    """List incidents, newest first. Resolved ones are hidden unless you ask for them."""
+    """List incidents, newest first. Restored ones are hidden unless you ask for them."""
     wanted = None
     if stage is not None:
         try:
             wanted = Stage[stage.upper()]
         except KeyError:
             raise HTTPException(
-                status_code=422, detail="stage must be reported, confirmed, fixing or resolved"
+                status_code=422, detail="stage must be reported, logged, fault_finding, technicians_fixing or restored"
             )
     return queries.list_incidents(
         db,
-        include_resolved,
+        include_restored,
         category=category,
         area_id=area_id,
         service_id=service_id,

@@ -81,7 +81,7 @@ def assign_reports(
         for member in members:
             if member.incident_id is not None:
                 incident = session.get(Incident, member.incident_id)
-                if incident.stage != int(Stage.RESOLVED):
+                if incident.stage != int(Stage.RESTORED):
                     open_ids.append(incident.id)
         if open_ids:
             target = session.get(Incident, min(open_ids))

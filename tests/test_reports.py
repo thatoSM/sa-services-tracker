@@ -46,7 +46,7 @@ def test_later_report_joins_the_open_incident(session, services):
 
 def test_report_after_resolution_starts_a_new_incident(session, services):
     first = report(session, "alice", services[0])
-    session.get(Incident, first.incident_id).stage = int(Stage.RESOLVED)
+    session.get(Incident, first.incident_id).stage = int(Stage.RESTORED)
     session.commit()
     second = report(session, "bob", services[0])
     assert second.incident_id != first.incident_id

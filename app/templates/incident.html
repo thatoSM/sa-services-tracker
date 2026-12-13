@@ -4,7 +4,7 @@
   <p><a href="/">&larr; All incidents</a></p>
   <h1>{{ incident.title }}</h1>
   <p>{{ incident.service }} ({{ incident.category }}) &middot;
-    <span class="stage stage-{{ incident.stage }}">{{ incident.stage }}</span> &middot;
+    <span class="stage stage-{{ incident.stage }}">{{ incident.stage|pretty }}</span> &middot;
     {{ incident.confirmed_label }}</p>
   <p>Started {{ incident.started_at }}{% if incident.ended_at %}, ended {{ incident.ended_at }}{% endif %}</p>
   {% if incident.restoration_estimate %}
@@ -20,20 +20,32 @@
   <form method="post" action="/incidents/{{ incident.id }}/stage">
     <label>New stage
       <select name="stage">
-        {% for s in next_stages %}<option value="{{ s.number }}">{{ s.name }}</option>{% endfor %}
+        {% for s in next_stages %}<option value="{{ s.number }}">{{ s.name|pretty }}</option>{% endfor %}
       </select>
+    </label>
+    <label>How do you know?
+      <select name="source">
+        {% for key, label in sources.items() if key != "statuspage" %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Utility reference number (optional, if they gave you one)
+      <input type="text" name="utility_reference_number" maxlength="64">
     </label>
     <label>Note (optional) <input type="text" name="note" maxlength="500"></label>
     <button type="submit">Update</button>
   </form>
-  {% elif not user and incident.stage != "resolved" %}
+  {% elif not user and incident.stage != "restored" %}
   <p><a href="/signin">Sign in</a> to update this incident.</p>
+  {% endif %}
+  {% if incident.reference_numbers %}
+  <p>Reference numbers people have entered: {{ incident.reference_numbers|join(", ") }}.
+    If you phone the utility, you can quote one of these.</p>
   {% endif %}
   <h2>History</h2>
   {% if incident.history %}
   <ol>
     {% for h in incident.history %}
-    <li>{{ h.at }}: {{ h.from_stage }} &rarr; {{ h.to_stage }} by {{ h.by }}{% if h.note %} - {{ h.note }}{% endif %}</li>
+    <li>{{ h.at }}: {{ h.from_stage|pretty }} &rarr; {{ h.to_stage|pretty }} by {{ h.by }}{% if h.source_label %} ({{ h.source_label }}){% endif %}{% if h.utility_reference_number %}, reference {{ h.utility_reference_number }}{% endif %}{% if h.note %} - {{ h.note }}{% endif %}</li>
     {% endfor %}
   </ol>
   {% else %}

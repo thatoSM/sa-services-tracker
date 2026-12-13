@@ -44,9 +44,9 @@ def seed() -> None:
         session.add_all([power_cut, no_water, fixed])
         session.commit()
 
-        advance_stage(session, power_cut.id, "demo-1", Stage.CONFIRMED, "Whole street is dark")
-        advance_stage(session, power_cut.id, "demo-2", Stage.FIXING, "Crew has arrived")
-        advance_stage(session, fixed.id, "demo-1", Stage.RESOLVED, "Water is back")
+        advance_stage(session, power_cut.id, "demo-1", Stage.LOGGED, "Whole street is dark")
+        advance_stage(session, power_cut.id, "demo-2", Stage.TECHNICIANS_FIXING, "Crew has arrived")
+        advance_stage(session, fixed.id, "demo-1", Stage.RESTORED, "Water is back")
         print("Added 2 areas, 2 services and 3 incidents.")
 
 

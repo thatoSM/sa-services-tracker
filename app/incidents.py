@@ -1,5 +1,6 @@
 """The only place an incident's stage is allowed to change."""
 
+import re
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -12,6 +13,15 @@ from app.stages import Stage, StageError
 UPDATES_PER_ACCOUNT_PER_HOUR = 20
 MAX_NOTE = 500
 
+# How the person knows what they are reporting.
+SOURCES = {
+    "own_observation": "I saw it myself",
+    "utility_message": "A message from the utility or municipality",
+    "utility_website": "The utility's website or app",
+    "statuspage": "A status page, checked automatically",
+}
+REFERENCE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _/#.-]{0,63}$")
+
 
 def advance_stage(
     session: Session,
@@ -19,6 +29,8 @@ def advance_stage(
     user_id: str,
     new_stage: Stage,
     note: str | None = None,
+    utility_reference_number: str | None = None,
+    source: str = "own_observation",
 ) -> Incident:
     """Move an incident forward and record who did it, in one transaction.
 
@@ -35,6 +47,13 @@ def advance_stage(
         raise StageError(f"Incident {incident_id} does not exist.")
 
     new_stage = Stage(new_stage)
+    if source not in SOURCES:
+        raise StageError("That is not a known source.")
+    utility_reference_number = (utility_reference_number or "").strip() or None
+    if utility_reference_number and not REFERENCE_PATTERN.match(utility_reference_number):
+        raise StageError(
+            "A reference number may use letters, numbers, spaces and - _ / # . and be at most 64 long."
+        )
     if note is not None and len(note) > MAX_NOTE:
         raise StageError(f"Please keep the note under {MAX_NOTE} characters.")
     recent = session.scalar(
@@ -60,10 +79,12 @@ def advance_stage(
             from_stage=incident.stage,
             to_stage=int(new_stage),
             note=note,
+            utility_reference_number=utility_reference_number,
+            source=source,
         )
     )
     incident.stage = int(new_stage)
-    if new_stage == Stage.RESOLVED:
+    if new_stage == Stage.RESTORED:
         incident.ended_at = utc_now()
 
     try:

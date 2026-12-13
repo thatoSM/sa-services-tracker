@@ -94,3 +94,45 @@ def test_old_incidents_and_reports_take_the_suburb_of_their_service(clean_db, mo
     with clean_db.connect() as connection:
         assert connection.execute(text("SELECT area_id FROM incidents")).scalar() == 1
         assert connection.execute(text("SELECT area_id FROM reports")).scalar() == 1
+
+
+def test_old_stage_numbers_are_renamed_and_can_be_undone(clean_db, monkeypatch):
+    upgrade(clean_db, monkeypatch, "0006")
+    with clean_db.begin() as connection:
+        connection.execute(
+            text("INSERT INTO services (name, category, source) VALUES ('s', 'water', 'crowd')")
+        )
+        connection.execute(
+            text(
+                "INSERT INTO users (id, email, role, created_at) VALUES ('u', 'u@x', 'resident', now())"
+            )
+        )
+        # old stages: 1 reported, 2 confirmed, 3 fixing, 4 resolved
+        for stage in (1, 2, 3, 4):
+            connection.execute(
+                text(
+                    "INSERT INTO incidents (service_id, title, stage, started_at) "
+                    f"VALUES (1, 'old {stage}', {stage}, now())"
+                )
+            )
+        connection.execute(
+            text(
+                "INSERT INTO incident_updates (incident_id, user_id, from_stage, to_stage, created_at) "
+                "VALUES (4, 'u', 3, 4, now())"
+            )
+        )
+
+    upgrade(clean_db, monkeypatch, "head")
+    with clean_db.connect() as connection:
+        stages = connection.execute(text("SELECT stage FROM incidents ORDER BY id")).scalars().all()
+        assert stages == [1, 2, 4, 5]  # reported, logged, technicians_fixing, restored
+        update = connection.execute(
+            text("SELECT from_stage, to_stage, source FROM incident_updates")
+        ).one()
+        assert update == (4, 5, "own_observation")
+
+    command.downgrade(Config("alembic.ini"), "0006")
+    with clean_db.connect() as connection:
+        assert connection.execute(
+            text("SELECT stage FROM incidents ORDER BY id")
+        ).scalars().all() == [1, 2, 3, 4]

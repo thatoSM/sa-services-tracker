@@ -51,7 +51,7 @@ def fetch_status(client: httpx.Client, page_url: str) -> dict | None:
 def _open_incident(session: Session, service_id: int) -> Incident | None:
     return session.scalar(
         select(Incident)
-        .where(Incident.service_id == service_id, Incident.stage != int(Stage.RESOLVED))
+        .where(Incident.service_id == service_id, Incident.stage != int(Stage.RESTORED))
         .order_by(Incident.started_at.desc())
     )
 
@@ -68,7 +68,7 @@ def _opened_by_poller(session: Session, incident_id: int) -> bool:
 
 
 def poll_service(session: Session, client: httpx.Client, service: Service) -> str:
-    """Check one service. Returns what happened: opened, resolved, unchanged or unreadable."""
+    """Check one service. Returns what happened: opened, restored, unchanged or unreadable."""
     status = fetch_status(client, service.source_ref or "")
     if status is None:
         return "unreadable"
@@ -89,8 +89,9 @@ def poll_service(session: Session, client: httpx.Client, service: Service) -> st
             session,
             incident.id,
             opener.id,
-            Stage.CONFIRMED,
+            Stage.LOGGED,
             "Reported by the service's own status page.",
+            source="statuspage",
         )
         return "opened"
 
@@ -101,13 +102,14 @@ def poll_service(session: Session, client: httpx.Client, service: Service) -> st
                 session,
                 incident.id,
                 closer.id,
-                Stage.RESOLVED,
+                Stage.RESTORED,
                 "The status page says all systems are working.",
+                source="statuspage",
             )
         except StageError as error:
             log.warning("Could not resolve incident %s: %s", incident.id, error)
             return "unchanged"
-        return "resolved"
+        return "restored"
     return "unchanged"
 
 

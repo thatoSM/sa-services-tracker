@@ -38,7 +38,7 @@ def test_outage_on_the_page_opens_a_confirmed_incident(session, service):
     outcome = poller.poll_service(session, client_returning("major", "Major Outage"), service)
     assert outcome == "opened"
     incident = session.scalars(select(Incident)).one()
-    assert incident.stage == Stage.CONFIRMED
+    assert incident.stage == Stage.LOGGED
     assert "Major Outage" in incident.title
 
 
@@ -59,9 +59,9 @@ def test_same_outage_does_not_open_a_second_incident(session, service):
 
 def test_recovery_resolves_the_incident_it_opened(session, service):
     poller.poll_service(session, client_returning("major"), service)
-    assert poller.poll_service(session, client_returning("none"), service) == "resolved"
+    assert poller.poll_service(session, client_returning("none"), service) == "restored"
     incident = session.scalars(select(Incident)).one()
-    assert incident.stage == Stage.RESOLVED
+    assert incident.stage == Stage.RESTORED
     assert incident.ended_at is not None
     assert len(session.scalars(select(IncidentUpdate)).all()) == 2
 
@@ -83,7 +83,7 @@ def test_all_good_and_nothing_open_changes_nothing(session, service):
 def test_a_broken_page_changes_nothing(session, service):
     poller.poll_service(session, client_returning("major"), service)
     assert poller.poll_service(session, client_returning(status=500), service) == "unreadable"
-    assert session.scalars(select(Incident)).one().stage == Stage.CONFIRMED
+    assert session.scalars(select(Incident)).one().stage == Stage.LOGGED
 
 
 def test_garbled_reply_is_unreadable(session, service):

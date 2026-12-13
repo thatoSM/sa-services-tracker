@@ -22,7 +22,7 @@ def resolved(session, service, hours):
         Incident(
             service_id=service.id,
             title="old",
-            stage=4,
+            stage=5,
             started_at=START,
             ended_at=START + timedelta(hours=hours),
         )

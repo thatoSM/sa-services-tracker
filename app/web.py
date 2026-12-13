@@ -10,6 +10,7 @@ from app.db import SessionLocal
 
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+templates.env.filters["pretty"] = lambda text: str(text).replace("_", " ")  # technicians_fixing -> technicians fixing
 
 
 def get_db() -> Iterator[Session]:

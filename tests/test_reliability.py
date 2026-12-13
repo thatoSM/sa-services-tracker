@@ -26,7 +26,7 @@ def area(session):
     return made
 
 
-def add_incident(session, area, started, ended=None, stage=4):
+def add_incident(session, area, started, ended=None, stage=5):
     service = session.query(Service).filter_by(area_id=area.id).one()
     session.add(
         Incident(service_id=service.id, title="x", stage=stage, started_at=started, ended_at=ended)

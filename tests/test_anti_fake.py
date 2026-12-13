@@ -37,24 +37,24 @@ def test_database_itself_rejects_a_second_update_from_the_same_account(session, 
 
 def test_same_account_can_update_different_incidents(session, two_incidents):
     first, second = two_incidents
-    advance_stage(session, first.id, "alice", Stage.CONFIRMED)
-    advance_stage(session, second.id, "alice", Stage.CONFIRMED)
+    advance_stage(session, first.id, "alice", Stage.LOGGED)
+    advance_stage(session, second.id, "alice", Stage.LOGGED)
     assert confidence(session, first.id) == 1
     assert confidence(session, second.id) == 1
 
 
 def test_confidence_is_counted_per_incident(session, two_incidents):
     first, second = two_incidents
-    advance_stage(session, first.id, "alice", Stage.CONFIRMED)
-    advance_stage(session, first.id, "bob", Stage.FIXING)
+    advance_stage(session, first.id, "alice", Stage.LOGGED)
+    advance_stage(session, first.id, "bob", Stage.TECHNICIANS_FIXING)
     assert confidence(session, first.id) == 2
     assert confidence(session, second.id) == 0
 
 
 def test_a_rejected_update_leaves_no_trace(session, incident):
-    advance_stage(session, incident.id, "alice", Stage.FIXING)
+    advance_stage(session, incident.id, "alice", Stage.TECHNICIANS_FIXING)
     with pytest.raises(StageError):
-        advance_stage(session, incident.id, "bob", Stage.CONFIRMED)  # backwards
+        advance_stage(session, incident.id, "bob", Stage.LOGGED)  # backwards
 
     session.refresh(incident)
     updates = session.scalars(select(IncidentUpdate)).all()
@@ -69,15 +69,15 @@ def test_a_number_that_is_not_a_stage_is_rejected(session, incident):
 
 
 def test_a_resolved_incident_cannot_be_reopened(session, incident):
-    advance_stage(session, incident.id, "alice", Stage.RESOLVED)
+    advance_stage(session, incident.id, "alice", Stage.RESTORED)
     with pytest.raises(StageError):
-        advance_stage(session, incident.id, "bob", Stage.FIXING)
+        advance_stage(session, incident.id, "bob", Stage.TECHNICIANS_FIXING)
 
 
 def test_stages_may_skip_ahead(session, incident):
     """Forward only does not mean one step at a time. A crew can fix something nobody confirmed."""
-    advance_stage(session, incident.id, "alice", Stage.FIXING)
-    assert incident.stage == Stage.FIXING
+    advance_stage(session, incident.id, "alice", Stage.TECHNICIANS_FIXING)
+    assert incident.stage == Stage.TECHNICIANS_FIXING
 
 
 @pytest.mark.parametrize(
@@ -89,18 +89,18 @@ def test_label_wording(count, text):
 
 def test_unverified_account_cannot_update(session, incident):
     with pytest.raises(StageError):
-        advance_stage(session, incident.id, "mallory", Stage.CONFIRMED)
+        advance_stage(session, incident.id, "mallory", Stage.LOGGED)
     assert confidence(session, incident.id) == 0
 
 
 def test_unknown_account_cannot_update(session, incident):
     with pytest.raises(StageError):
-        advance_stage(session, incident.id, "made-up-name", Stage.CONFIRMED)
+        advance_stage(session, incident.id, "made-up-name", Stage.LOGGED)
 
 
 def test_confidence_ignores_accounts_that_are_not_verified(session, incident):
     """Even if an update row exists, only verified accounts count towards confidence."""
-    advance_stage(session, incident.id, "alice", Stage.CONFIRMED)
+    advance_stage(session, incident.id, "alice", Stage.LOGGED)
     session.add(
         IncidentUpdate(incident_id=incident.id, user_id="mallory", from_stage=2, to_stage=3)
     )

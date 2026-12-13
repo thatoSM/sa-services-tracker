@@ -20,9 +20,9 @@ def data(session):
     done = Incident(service_id=mapped.id, title="Old outage")
     session.add_all([on_map, off_map, done])
     session.commit()
-    advance_stage(session, on_map.id, "alice", Stage.CONFIRMED, "dark street")
-    advance_stage(session, on_map.id, "bob", Stage.FIXING)
-    advance_stage(session, done.id, "alice", Stage.RESOLVED)
+    advance_stage(session, on_map.id, "alice", Stage.LOGGED, "dark street")
+    advance_stage(session, on_map.id, "bob", Stage.TECHNICIANS_FIXING)
+    advance_stage(session, done.id, "alice", Stage.RESTORED)
     return {"on_map": on_map.id, "off_map": off_map.id, "done": done.id}
 
 
@@ -31,8 +31,8 @@ def test_api_lists_open_incidents_only_by_default(client, data):
     assert {i["title"] for i in body} == {"Power out", "Site down <b>now</b>"}
 
 
-def test_api_can_include_resolved(client, data):
-    body = client.get("/api/incidents?include_resolved=true").json()
+def test_api_can_include_restored(client, data):
+    body = client.get("/api/incidents?include_restored=true").json()
     assert "Old outage" in {i["title"] for i in body}
 
 
@@ -40,7 +40,7 @@ def test_api_gives_coordinates_stage_and_confidence(client, data):
     body = {i["id"]: i for i in client.get("/api/incidents").json()}
     mapped = body[data["on_map"]]
     assert (mapped["latitude"], mapped["longitude"]) == (-26.1076, 28.0567)
-    assert mapped["stage"] == "fixing"
+    assert mapped["stage"] == "technicians_fixing"
     assert mapped["confirmed_by"] == 2
     assert mapped["confirmed_label"] == "confirmed by 2 people"
 
@@ -52,7 +52,7 @@ def test_api_gives_coordinates_stage_and_confidence(client, data):
 def test_api_detail_has_history_and_no_account_ids(client, data):
     response = client.get(f"/api/incidents/{data['on_map']}")
     detail = response.json()
-    assert [h["to_stage"] for h in detail["history"]] == ["confirmed", "fixing"]
+    assert [h["to_stage"] for h in detail["history"]] == ["logged", "technicians_fixing"]
     assert detail["history"][0]["note"] == "dark street"
     assert "alice" not in response.text and "bob" not in response.text
 
@@ -90,7 +90,7 @@ def test_lite_page_has_no_scripts_or_stylesheets(client, data):
 
 def test_history_page_shows_every_change(client, data):
     html = client.get(f"/incidents/{data['on_map']}").text
-    assert "reported &rarr; confirmed" in html or "reported → confirmed" in html
+    assert "reported &rarr; logged" in html or "reported → logged" in html
     assert "dark street" in html
 
 
@@ -127,7 +127,7 @@ def test_filter_by_category_and_service(client, data):
 
 
 def test_filter_by_stage_overrides_hiding_resolved(client, data):
-    body = client.get("/api/incidents?stage=resolved").json()
+    body = client.get("/api/incidents?stage=restored").json()
     assert [i["title"] for i in body] == ["Old outage"]
 
 
@@ -136,8 +136,8 @@ def test_bad_stage_is_422(client, data):
 
 
 def test_paging(client, data):
-    first = client.get("/api/incidents?include_resolved=true&limit=1").json()
-    second = client.get("/api/incidents?include_resolved=true&limit=1&offset=1").json()
+    first = client.get("/api/incidents?include_restored=true&limit=1").json()
+    second = client.get("/api/incidents?include_restored=true&limit=1&offset=1").json()
     assert len(first) == len(second) == 1 and first[0]["id"] != second[0]["id"]
     assert client.get("/api/incidents?limit=501").status_code == 422
     assert client.get("/api/incidents?limit=0").status_code == 422
