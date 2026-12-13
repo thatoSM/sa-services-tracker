@@ -23,7 +23,7 @@ def _people_count():
             func.count(func.distinct(IncidentUpdate.user_id)).label("people"),
         )
         .join(User, User.id == IncidentUpdate.user_id)
-        .where(User.verified_at.is_not(None))
+        .where(User.verified_at.is_not(None), User.role != "system")
         .group_by(IncidentUpdate.incident_id)
         .subquery()
     )
