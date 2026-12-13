@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block head %}
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+{% endblock %}
+{% block content %}
+  <h1>Open incidents</h1>
+  <div id="map" aria-label="Map of open incidents"></div>
+  <noscript><p>The map needs JavaScript. The list below works without it.</p></noscript>
+  {% include "_incident_list.html" %}
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/map.js"></script>
+{% endblock %}

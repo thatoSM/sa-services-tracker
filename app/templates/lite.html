@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outages - low data</title>
+</head>
+<body>
+<h1>Open incidents</h1>
+<p><a href="/">Full version with map</a></p>
+{% if incidents %}
+<ul>
+{% for i in incidents %}
+<li><a href="/incidents/{{ i.id }}">{{ i.title }}</a> - {{ i.service }} - {{ i.stage }} - {{ i.confirmed_label }}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p>No open incidents right now.</p>
+{% endif %}
+<p>Confirmed by N people counts different accounts. It is not official.</p>
+</body>
+</html>

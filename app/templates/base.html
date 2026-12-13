@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SA Services Status Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <a href="/">SA Services Status Tracker</a>
+    <a href="/lite">Low-data version</a>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>
+    <p>Reports come from the public. "Confirmed by N people" counts different accounts
+    and is not an official statement.</p>
+  </footer>
+</body>
+</html>
