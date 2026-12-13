@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from geoalchemy2 import Geometry
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,8 +20,7 @@ class Area(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
-    latitude: Mapped[float | None]
-    longitude: Mapped[float | None]
+    location = mapped_column(Geometry("POINT", srid=4326), nullable=True)  # centre of the area
     esp_area_id: Mapped[str | None] = mapped_column(String(100))  # id from the ESP API
 
     services: Mapped[list["Service"]] = relationship(back_populates="area")
@@ -84,8 +84,7 @@ class Report(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
     description: Mapped[str] = mapped_column(String(500))
-    latitude: Mapped[float]
-    longitude: Mapped[float]
+    location = mapped_column(Geometry("POINT", srid=4326))  # where the outage was reported
     reporter_hash: Mapped[str] = mapped_column(String(64))  # hashed IP, for spam limits
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 

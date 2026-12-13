@@ -1,17 +1,49 @@
+import os
+
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+import app.config  # noqa: F401  (loads .env so TEST_DATABASE_URL can live there)
 from app import models
 from app.db import Base
 
 
+@pytest.fixture(scope="session")
+def engine():
+    """Connect to the throwaway PostGIS test database."""
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        pytest.fail(
+            "TEST_DATABASE_URL is not set. Start the database with 'docker compose up -d db' "
+            "and copy .env.example to .env. The tests need PostGIS, so they do not fall back."
+        )
+    test_engine = create_engine(url)
+    with test_engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+    yield test_engine
+    test_engine.dispose()
+
+
 @pytest.fixture
-def session():
-    """A fresh in-memory database for every test."""
-    engine = create_engine("sqlite://")
-    Base.metadata.create_all(engine)
-    with sessionmaker(bind=engine)() as db:
+def clean_db(engine):
+    """Remove every tracker table before and after a test, so tests never affect each other."""
+
+    def wipe():
+        Base.metadata.drop_all(engine)
+        with engine.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
+
+    wipe()
+    yield engine
+    wipe()
+
+
+@pytest.fixture
+def session(clean_db):
+    """A session on a fresh, empty set of tables."""
+    Base.metadata.create_all(clean_db)
+    with sessionmaker(bind=clean_db)() as db:
         yield db
 
 
