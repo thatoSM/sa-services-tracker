@@ -98,3 +98,16 @@ jobs:
       - run: pip install -r requirements-dev.txt
       # Prints the table in the log and in the job summary.
       - run: python scripts/benchmark.py
+
+  forecast:
+    # The outage-prediction experiment. It uses made-up data and needs no database.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run the synthetic backtest and show it in the job summary
+        run: |
+          python scripts/forecast_backtest.py | tee forecast.txt
+          { echo '### Outage forecast backtest (SYNTHETIC DATA)'; cat forecast.txt; } >> "$GITHUB_STEP_SUMMARY"
