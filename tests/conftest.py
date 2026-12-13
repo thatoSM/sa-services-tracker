@@ -88,3 +88,15 @@ def people(session):
     )
     session.add(User(id="mallory", email="mallory@example.com"))
     session.commit()
+
+
+@pytest.fixture
+def sign_in(client, session):
+    """Call sign_in('alice') to make the test browser act as that account."""
+
+    def do(user_id):
+        from app.auth import make_session_cookie
+
+        client.cookies.set("session", make_session_cookie(session.get(User, user_id)))
+
+    return do
