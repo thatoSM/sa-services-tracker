@@ -7,6 +7,30 @@ trusted when different accounts back it up.
 The website says "confirmed by N people". It never says "official", because these are reports
 from the public.
 
+## What makes it different
+
+Each of the four ideas below says what the code does today and what is still planned.
+
+1. **Reports grouped into incidents, with confidence from distinct verified people.**
+   Done: a report joins the open incident for the same service, or starts one. The number
+   on the page, "confirmed by N people", counts distinct verified accounts that moved the
+   incident forward. It never says "official". Not done: reports are grouped by service,
+   not by how close they are in place and time.
+2. **An estimated time to fix, from past outages.**
+   Done: the median time past incidents of the same service (or category) took to resolve,
+   shown only when there are at least 3 to learn from. Planned: a machine-learning model
+   later. Today there is no ML.
+3. **A repair-progress lifecycle that one log can serve a whole street.**
+   Done: signed-in verified people move an incident forward through four stages (reported,
+   confirmed, fixing, resolved) with `advance_stage()`, and the history shows each step. Not
+   done: the stages are not named like a utility's own steps (logged, fault finding,
+   technicians fixing, restored), people cannot enter a utility's reference number, and
+   incidents belong to a service (which may sit in a suburb), not to a street.
+4. **A public record, with a free open API and a low-data page.**
+   Done: reliability per suburb, a response scorecard per municipality, an open read API
+   with no key, and a plain `/lite` page with no scripts. Note: the lite page lists every
+   open incident, so it grows with them.
+
 ## What it uses
 
 FastAPI, SQLAlchemy 2 with Alembic, PostgreSQL with PostGIS, httpx, pytest, Leaflet with
