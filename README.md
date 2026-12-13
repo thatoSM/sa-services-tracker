@@ -85,15 +85,10 @@ by the people who wrote it. Read `infra/README.md` before you run anything.
 
 ## Measured numbers
 
-These are left blank on purpose. Fill each one in after you measure it yourself, and write the
-date, the machine and the command next to it. Do not copy a number from somewhere else.
+Run `python scripts/benchmark.py` to measure the site. It needs a PostGIS database
+(`TEST_DATABASE_URL`) and **wipes it**. Add `--write-readme` to refresh this section. CI runs it
+on every pull request and shows the table in the job summary.
 
-| What | Value | How to measure |
-|---|---|---|
-| `/lite` page size | _TBD_ | `(Invoke-WebRequest http://localhost:8000/lite).RawContentLength` |
-| `/` page size (HTML only) | _TBD_ | `(Invoke-WebRequest http://localhost:8000/).RawContentLength` |
-| Map assets size (Leaflet js and css) | _TBD_ | Browser developer tools, Network tab, reload `/`, read "transferred" |
-| `/api/incidents` response time | _TBD_ | `Measure-Command { Invoke-WebRequest http://localhost:8000/api/incidents }`, repeat 20 times |
-| Test suite time | _TBD_ | `Measure-Command { pytest -q }` |
-| Docker image size | _TBD_ | `docker build -t sa-services-tracker .` then `docker images sa-services-tracker` |
-| Monthly AWS cost | _TBD_ | AWS Billing console after one full month |
+<!-- benchmark:start -->
+_Not measured yet._
+<!-- benchmark:end -->
