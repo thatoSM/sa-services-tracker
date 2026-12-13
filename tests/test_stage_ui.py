@@ -132,7 +132,7 @@ def test_reference_number_and_source_are_saved_and_shown(client, session, incide
     update = session.scalars(select(IncidentUpdate)).one()
     assert (update.utility_reference_number, update.source) == ("ESK-123/45", "utility_message")
     assert "reference ESK-123/45" in response.text
-    assert "Reference numbers people have entered: ESK-123/45" in response.text
+    assert "entered reference number ESK-123/45" in response.text
     assert "A message from the utility or municipality" in response.text
 
 

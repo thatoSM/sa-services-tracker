@@ -227,6 +227,12 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
         return None
 
     detail = _attach_confidence(session, [_row_to_dict(row)])[0]
+    detail["municipality"] = (
+        session.scalar(select(Area.municipality).where(Area.id == detail["area_id"]))
+        if detail["area_id"]
+        else None
+    )
+    detail["logged"] = detail["stage_number"] >= int(Stage.LOGGED)
     detail["report_count"] = (
         session.scalar(
             select(func.count()).select_from(Report).where(Report.incident_id == incident_id)

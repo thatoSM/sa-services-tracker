@@ -18,6 +18,29 @@
     {{ incident.restoration_estimate.scope }}). This is a guess from history, not a promise.</p>
   {% endif %}
   <p>{{ incident.report_count }} report{{ '' if incident.report_count == 1 else 's' }} from the public</p>
+  <section class="logged-panel">
+    <h2>Has it been logged?</h2>
+    {% if incident.reference_numbers %}
+    <p>Yes. People have entered reference number{{ '' if incident.reference_numbers|length == 1 else 's' }} {{ incident.reference_numbers|join(", ") }}. Quote one when you phone, so your call joins the same fault.</p>
+    {% elif incident.logged %}
+    <p>Someone has marked it as logged, but nobody has entered a reference number yet.</p>
+    {% else %}
+    <p>Not yet, as far as anyone here has said. If nobody has logged it, you can.</p>
+    {% endif %}
+    {% if incident.stage != "restored" %}
+    <h3>How to log it{% if howto.municipality %} ({{ howto.municipality }}){% endif %}</h3>
+    <ol>{% for step in howto.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+    {% if howto.phone %}
+    <p><a class="button" href="tel:{{ howto.phone|replace(' ', '') }}">Call {{ howto.phone }}</a></p>
+    {% endif %}
+    {% if howto.eskom_phone %}
+    <p><a class="button" href="tel:{{ howto.eskom_phone|replace(' ', '') }}">Call Eskom: {{ howto.eskom_phone }}</a>
+      (only if Eskom supplies your area)</p>
+    {% endif %}
+    {% if howto.phone_note %}<p class="muted">{{ howto.phone_note }}</p>{% endif %}
+    <p>After you phone, come back and enter the reference number in the update form below.</p>
+    {% endif %}
+  </section>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if next_stages %}
   <h2>Update this incident</h2>
@@ -41,10 +64,6 @@
   </form>
   {% elif not user and incident.stage != "restored" %}
   <p><a href="/signin">Sign in</a> to update this incident.</p>
-  {% endif %}
-  {% if incident.reference_numbers %}
-  <p>Reference numbers people have entered: {{ incident.reference_numbers|join(", ") }}.
-    If you phone the utility, you can quote one of these.</p>
   {% endif %}
   <h2>History</h2>
   {% if incident.history %}

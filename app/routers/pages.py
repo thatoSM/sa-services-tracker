@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import queries
 from app.auth import current_user, require_user
+from app.howto import how_to_report
 from app.incidents import SOURCES, advance_stage
 from app.models import IncidentUpdate, User
 from app.stages import Stage, StageError
@@ -35,6 +36,7 @@ def incident_context(
         "user": user,
         "next_stages": next_stages,
         "sources": SOURCES,
+        "howto": how_to_report(incident["category"], incident.get("municipality")),
         "error": error,
     }
 
