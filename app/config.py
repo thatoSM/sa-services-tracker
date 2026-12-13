@@ -5,10 +5,28 @@ from dotenv import load_dotenv
 
 load_dotenv()  # reads the .env file into environment variables
 
+
+
+def normalize_database_url(url: str) -> str:
+    """Make a database URL work with the psycopg 3 driver we install.
+
+    Neon (and most hosts) give you a URL that starts with postgresql:// or postgres://. SQLAlchemy
+    would then look for the old psycopg2 driver, which we do not install. So we add "+psycopg".
+    URLs that already name a driver, or that are not Postgres, are left alone.
+    """
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url
+
+
 ESP_TOKEN = os.getenv("ESP_TOKEN")
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql+psycopg://tracker:tracker_local_only@localhost:5432/tracker"
+DATABASE_URL = normalize_database_url(
+    os.getenv("DATABASE_URL", "postgresql+psycopg://tracker:tracker_local_only@localhost:5432/tracker")
 )
+# Optional. Alembic uses this one if it is set. On Neon, put the DIRECT connection string here
+# (no "-pooler" in the host name), because migrations need one continuous session.
+MIGRATION_DATABASE_URL = normalize_database_url(os.getenv("MIGRATION_DATABASE_URL") or "") or None
 
 # Used to sign sign-in cookies and to hash IP addresses. Set it in .env. If it is missing we make a
 # random one for this run only, so everyone is signed out when the app restarts.
