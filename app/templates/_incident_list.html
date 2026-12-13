@@ -4,7 +4,7 @@
   <li>
     <a href="/incidents/{{ i.id }}">{{ i.title }}</a>
     <span class="stage stage-{{ i.stage }}">{{ i.stage|pretty }}</span><br>
-    {{ i.service }} ({{ i.category }}) &middot; {{ i.confirmed_label }}
+    {{ i.service }} ({{ i.category }}) &middot; {{ i.confirmed_label }}{% if i.confidence_level %} &middot; confidence {{ i.confidence_level }}{% endif %}
   </li>
   {% endfor %}
 </ul>

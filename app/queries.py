@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.incidents import SOURCES, confidence_label
 from app.models import Area, Incident, IncidentUpdate, Report, Service, User
 from app.stages import Stage
+from app.trust import confidence_scores, level_for
 
 # Who made an update, in words. We never show email addresses or account ids.
 ROLE_LABELS = {
@@ -97,6 +98,16 @@ def _row_to_dict(row) -> dict:
     }
 
 
+def _attach_confidence(session: Session, incidents: list[dict]) -> list[dict]:
+    """Add the weighted confidence (see app/trust.py) to each incident."""
+    scores = confidence_scores(session, [i["id"] for i in incidents])
+    for incident in incidents:
+        score = scores[incident["id"]]
+        incident["confidence_score"] = score
+        incident["confidence_level"] = level_for(score, incident["confirmed_by"])
+    return incidents
+
+
 def list_incidents(
     session: Session,
     include_restored: bool = False,
@@ -138,7 +149,7 @@ def list_incidents(
         query = query.where(Service.id == service_id)
     if since is not None:
         query = query.where(Incident.started_at >= since)
-    return [_row_to_dict(row) for row in session.execute(query)]
+    return _attach_confidence(session, [_row_to_dict(row) for row in session.execute(query)])
 
 
 def list_services(session: Session) -> list[dict]:
@@ -215,7 +226,7 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
     if row is None:
         return None
 
-    detail = _row_to_dict(row)
+    detail = _attach_confidence(session, [_row_to_dict(row)])[0]
     detail["report_count"] = (
         session.scalar(
             select(func.count()).select_from(Report).where(Report.incident_id == incident_id)
