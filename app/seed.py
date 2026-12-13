@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.geo import point
 from app.incidents import advance_stage
-from app.models import Area, Incident, Service
+from app.models import Area, Incident, Service, User, utc_now
 from app.stages import Stage
 
 
@@ -17,6 +17,9 @@ def seed() -> None:
         if session.scalar(select(Service.id).limit(1)):
             print("The database already has services, so nothing was added.")
             return
+
+        for name in ("demo-1", "demo-2"):
+            session.add(User(id=name, email=f"{name}@example.invalid", verified_at=utc_now()))
 
         sandton = Area(name="Sandton", location=point(-26.1076, 28.0567))
         cape_town = Area(name="Cape Town CBD", location=point(-33.9249, 18.4241))

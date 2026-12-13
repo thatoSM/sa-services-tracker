@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Incident, IncidentUpdate, utc_now
+from app.models import Incident, IncidentUpdate, User, utc_now
 from app.stages import Stage, StageError
 
 
@@ -19,7 +19,12 @@ def advance_stage(
 
     The incident row and the new IncidentUpdate row are saved together or not at
     all. Stages only move forward, and each account can update an incident once.
+    Only verified accounts can update, so a pile of throwaway names cannot fake confidence.
     """
+    user = session.get(User, user_id)
+    if user is None or user.verified_at is None:
+        raise StageError("Only verified accounts can update an incident.")
+
     incident = session.get(Incident, incident_id)
     if incident is None:
         raise StageError(f"Incident {incident_id} does not exist.")
@@ -53,11 +58,11 @@ def advance_stage(
 
 
 def confidence(session: Session, incident_id: int) -> int:
-    """Count the distinct accounts that updated this incident."""
+    """Count the distinct verified accounts that updated this incident."""
     count = session.scalar(
-        select(func.count(func.distinct(IncidentUpdate.user_id))).where(
-            IncidentUpdate.incident_id == incident_id
-        )
+        select(func.count(func.distinct(IncidentUpdate.user_id)))
+        .join(User, User.id == IncidentUpdate.user_id)
+        .where(IncidentUpdate.incident_id == incident_id, User.verified_at.is_not(None))
     )
     return count or 0
 

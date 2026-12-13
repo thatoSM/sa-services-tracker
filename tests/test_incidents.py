@@ -5,6 +5,8 @@ from app.incidents import advance_stage, confidence, confidence_label
 from app.models import IncidentUpdate
 from app.stages import Stage, StageError
 
+pytestmark = pytest.mark.usefixtures("people")
+
 
 def test_advance_updates_incident_and_appends_update(session, incident):
     advance_stage(session, incident.id, "alice", Stage.CONFIRMED, "seen on my street")
