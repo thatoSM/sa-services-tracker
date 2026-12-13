@@ -29,6 +29,46 @@ def _people_count():
     )
 
 
+MIN_SAMPLES = 3  # below this many past incidents an estimate would be a guess dressed as a fact
+
+
+def format_duration(seconds: float) -> str:
+    """Turn seconds into words a person would say: 40 minutes, 3 hours, 2 days."""
+    minutes = max(round(seconds / 60), 1)
+    if minutes < 90:
+        return f"{minutes} minute{'s' if minutes != 1 else ''}"
+    hours = round(seconds / 3600)
+    if hours < 48:
+        return f"{hours} hours"
+    return f"{round(seconds / 86400)} days"
+
+
+def restoration_estimate(session: Session, service: Service) -> dict | None:
+    """The median time past incidents took to resolve: for this service, else its category.
+
+    Returns None when there are fewer than MIN_SAMPLES past incidents to learn from.
+    """
+    duration = func.extract("epoch", Incident.ended_at - Incident.started_at)
+    for scope, condition in (
+        ("this service", Incident.service_id == service.id),
+        (f"{service.category} services", Service.category == service.category),
+    ):
+        median, samples = session.execute(
+            select(func.percentile_cont(0.5).within_group(duration), func.count())
+            .select_from(Incident)
+            .join(Service, Service.id == Incident.service_id)
+            .where(Incident.ended_at.is_not(None), condition)
+        ).one()
+        if samples >= MIN_SAMPLES:
+            return {
+                "median_seconds": float(median),
+                "text": format_duration(float(median)),
+                "sample_size": samples,
+                "scope": scope,
+            }
+    return None
+
+
 def _row_to_dict(row) -> dict:
     incident, service, latitude, longitude, people = row
     people = people or 0
@@ -90,7 +130,9 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
 
     detail = _row_to_dict(row)
     detail["report_count"] = (
-        session.scalar(select(func.count()).select_from(Report).where(Report.incident_id == incident_id))
+        session.scalar(
+            select(func.count()).select_from(Report).where(Report.incident_id == incident_id)
+        )
         or 0
     )
     updates = session.execute(
@@ -98,6 +140,13 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
         .outerjoin(User, User.id == IncidentUpdate.user_id)
         .where(IncidentUpdate.incident_id == incident_id)
         .order_by(IncidentUpdate.created_at, IncidentUpdate.id)
+    )
+    detail["restoration_estimate"] = (
+        None
+        if detail["stage"] == "resolved"
+        else restoration_estimate(
+            session, session.get(Service, session.get(Incident, incident_id).service_id)
+        )
     )
     detail["history"] = [
         {
