@@ -1,0 +1,13 @@
+body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.4; }
+header { display: flex; justify-content: space-between; padding: 0.75rem 1rem; background: #1b3a57; }
+header a { color: #fff; text-decoration: none; }
+main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+footer { max-width: 52rem; margin: 0 auto; padding: 1rem; color: #555; font-size: 0.85rem; }
+#map { height: 22rem; border: 1px solid #ccc; margin-bottom: 1rem; }
+.incidents { list-style: none; padding: 0; }
+.incidents li { padding: 0.5rem 0; border-bottom: 1px solid #eee; }
+.stage { padding: 0 0.4rem; border-radius: 0.25rem; color: #fff; background: #777; font-size: 0.85rem; }
+.stage-reported { background: #b26a00; }
+.stage-confirmed { background: #b3261e; }
+.stage-fixing { background: #1a6fb3; }
+.stage-resolved { background: #2e7d32; }

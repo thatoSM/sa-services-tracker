@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.title }}{% endblock %}
+{% block content %}
+  <p><a href="/">&larr; All incidents</a></p>
+  <h1>{{ incident.title }}</h1>
+  <p>{{ incident.service }} ({{ incident.category }}) &middot;
+    <span class="stage stage-{{ incident.stage }}">{{ incident.stage }}</span> &middot;
+    {{ incident.confirmed_label }}</p>
+  <p>Started {{ incident.started_at }}{% if incident.ended_at %}, ended {{ incident.ended_at }}{% endif %}</p>
+  <h2>History</h2>
+  {% if incident.history %}
+  <ol>
+    {% for h in incident.history %}
+    <li>{{ h.at }}: {{ h.from_stage }} &rarr; {{ h.to_stage }}{% if h.note %} - {{ h.note }}{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>No updates yet.</p>
+  {% endif %}
+{% endblock %}
