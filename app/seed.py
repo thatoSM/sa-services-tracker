@@ -21,8 +21,14 @@ def seed() -> None:
         for name in ("demo-1", "demo-2"):
             session.add(User(id=name, email=f"{name}@example.invalid", verified_at=utc_now()))
 
-        sandton = Area(name="Sandton", location=point(-26.1076, 28.0567))
-        cape_town = Area(name="Cape Town CBD", location=point(-33.9249, 18.4241))
+        sandton = Area(
+            name="Sandton", location=point(-26.1076, 28.0567), municipality="City of Johannesburg"
+        )
+        cape_town = Area(
+            name="Cape Town CBD",
+            location=point(-33.9249, 18.4241),
+            municipality="City of Cape Town",
+        )
         grid = Service(name="Sandton power", category="electricity", source="crowd", area=sandton)
         water = Service(name="Cape Town water", category="water", source="crowd", area=cape_town)
         session.add_all([grid, water])

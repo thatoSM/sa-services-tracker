@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Municipality response{% endblock %}
+{% block content %}
+  <h1>Municipality response</h1>
+  <p>The last 90 days, counting only confirmed incidents. A response is an update from an
+  account marked as a municipality account.</p>
+  <p><strong>Read this carefully:</strong> many municipalities do not use this site. A low
+  response rate can mean they are not on it, not that they are not working. These figures
+  come from public reports and are not a ruling on anyone's performance.</p>
+  {% if cards %}
+  <table>
+    <tr><th>Municipality</th><th>Incidents</th><th>Responded on this site</th><th>Median first response</th><th>Resolved</th><th>Median time to fix</th></tr>
+    {% for c in cards %}
+    <tr>
+      <td>{{ c.municipality }}</td>
+      <td>{{ c.incidents }}</td>
+      <td>{{ c.responded }} ({{ c.response_percent }}%)</td>
+      <td>{{ c.median_response }}</td>
+      <td>{{ c.resolved_percent }}%</td>
+      <td>{{ c.median_restoration }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No confirmed incidents in a municipality yet.</p>
+  {% endif %}
+{% endblock %}
