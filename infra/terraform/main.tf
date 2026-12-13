@@ -48,8 +48,8 @@ resource "aws_ecr_lifecycle_policy" "app" {
 
 # ---------- Secrets ----------
 # The database password is made by Terraform and stored encrypted in Parameter Store.
-# The ESP token is NOT created here. You add it yourself (see infra/README.md),
-# so it never appears in any file in this repository.
+# The ESP token, the email key and a hosted database address are NOT created here. You add them
+# yourself (see DEPLOY.md), so they never appear in any file in this repository.
 
 resource "random_password" "db" {
   length  = 32
@@ -60,6 +60,18 @@ resource "aws_ssm_parameter" "db_password" {
   name  = "/sa-tracker/db_password"
   type  = "SecureString"
   value = random_password.db.result
+}
+
+# Signs sign-in cookies and hashes IP addresses. Made once here, so it survives restarts.
+resource "random_password" "secret_key" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "secret_key" {
+  name  = "/sa-tracker/secret_key"
+  type  = "SecureString"
+  value = random_password.secret_key.result
 }
 
 # ---------- Permissions for the server ----------
