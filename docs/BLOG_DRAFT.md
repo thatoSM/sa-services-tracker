@@ -12,31 +12,47 @@ I built the SA Services Status Tracker to be that one place. It is a website wit
 
 What it is not: it is not an official source. The website says "confirmed by N people" and never says "official". That choice shapes the rest of the design, so I come back to it below.
 
-## Three things I wanted to be different
+## Four things I wanted to be different
 
-I picked three differences. I am not claiming no one else has them. I am saying these are the three decisions I made on purpose.
+I picked four differences. I am not claiming no one else has them. These are the four decisions I made on purpose. For each one I say what the code does today and what is still only a plan.
 
-### 1. Trust comes from different people, not from a label
+### 1. Reports grouped into incidents, with confidence from different people
 
-An incident does not become "confirmed" because someone wrote a nice sentence. The number on the page is the count of distinct verified accounts that moved the incident forward. A verified account is one whose owner used a sign-in link we emailed. There are no passwords.
+When someone reports a problem, the report joins the open incident for that service, or starts one. An incident does not become "confirmed" because someone wrote a nice sentence. The number on the page is the count of distinct verified accounts that moved the incident forward, shown as "confirmed by N people". A verified account is one whose owner used a sign-in link we emailed. There are no passwords. The page never says "official".
 
 Two rules sit behind that number, and both are enforced in the database or in one function, not just in the page:
 
 - One account can update an incident once. The database has a unique pair on incident and account, so even code that forgets to check cannot add a second update from the same account.
-- Automatic checks are not people. When the poller reads a company's status page, it records that under a system account, and system accounts never count in "confirmed by N people". A status page is useful, but it is not a person agreeing with another person.
+- Automatic checks are not people. When the poller reads a company's status page, it records that under a system account, and system accounts never count in "confirmed by N people".
 
-### 2. A record you can hold someone to
+What is not done: the grouping is by service only. Two reports of the same outage in different parts of a city, or one service with two unrelated faults, still land in one incident. Grouping by place and time is planned, not built.
+
+### 2. An estimate of when it will be fixed, from past outages
+
+Open incidents show a typical time to fix: the median of past resolved incidents of that service, or of that category if the service has too little history. With fewer than three past incidents the page shows nothing rather than guessing. I used the median because one outage that lasted a week should not drag the number up. The page calls it "a guess from history, not a promise".
+
+What is not done: this is a median and nothing smarter. A model that learns from the time of day, the weather or the utility is a later idea. There is no machine learning in the code today.
+
+### 3. A repair-progress lifecycle, entered by people on the ground
+
+I wanted something like the step-by-step repair updates a utility's own bot gives you (as I understand them: logged, fault finding, technicians fixing, restored), but kept by the public, so that one person's update helps the whole street.
+
+What is built: an incident moves through four stages, reported, confirmed, fixing and resolved, only forward, and only by a signed-in verified person. The history shows each step, who kind of account made it (resident, municipality or automatic check) and a note. Municipality accounts can be marked by an admin.
+
+What is not built, and I do not want to pretend it is:
+
+- The stage names are mine, not a utility's.
+- You cannot enter a utility's reference number yet.
+- An incident belongs to a service, which may sit in a suburb, and not to a street, so "one log serves the whole street" is the aim, not something I have shown.
+
+### 4. A public record, an open API and a light page
 
 Each suburb has a reliability record for the last 90 days: how many confirmed incidents, how much downtime, the longest outage and an uptime percentage. Overlapping outages are merged so the same hour is not counted twice. Each municipality has a scorecard: how many confirmed incidents got a response from a municipality account, how fast, and how many were fixed.
 
 Two guards matter here:
 
 - Only incidents that someone confirmed count. An incident that is merely "reported" could be one fake report, and one fake report must not be able to damage a suburb's record.
-- The scorecard says plainly that many municipalities do not use the site, so a low response rate may mean "not on the site", not "not working". Medians need at least three incidents, otherwise the page says "not enough data" instead of guessing.
-
-Open incidents also show a typical time to fix: the median of past resolved incidents of that service, or of that category if the service has too little history. I used the median because one outage that lasted a week should not drag the number up. The page calls it "a guess from history, not a promise".
-
-### 3. Open and light
+- The scorecard says plainly that many municipalities do not use the site, so a low response rate may mean "not on the site", not "not working". Medians need at least three incidents, otherwise the page says "not enough data".
 
 Everything under `/api` is public, needs no key, and can be read from any website, with GET only and no cookies. There is also a plain `/lite` page with no map, no scripts and no stylesheet, for people on slow or costly data.
 
@@ -77,6 +93,7 @@ On a GitHub Actions runner, in-process with the real database, 200 requests per 
 I want this section to be honest, because it is the part people skip.
 
 - The AWS Terraform has been written and checked with `terraform validate` in CI, but never applied. I have not run the site on AWS. There is no https and no database backup in that design.
+- Grouping reports by place and time, utility reference numbers, street-level incidents and any machine-learning estimate are all planned, not built.
 - The EskomSePush client is still a stub, and the Neon database is not connected. Tests run on a PostGIS container.
 - Sign-in emails need SMTP settings. Without them the link prints in the console, which is fine for me and useless for anyone else.
 - The Docker image size and the monthly AWS cost are still blank in the README because I have not measured them.
@@ -84,10 +101,11 @@ I want this section to be honest, because it is the part people skip.
 ## What I would do next
 
 1. Speed up `/api/areas`. It is the slowest endpoint because it works out each area's record one at a time. One grouped query should fix it.
-2. Make resolving harder. Right now one verified account can move an incident to resolved. I would require a municipality account, or several people, before an incident can be marked resolved.
-3. Handle the proxy problem. The per-IP limits use the address the app sees. Behind a load balancer that would be the balancer's address, and everyone would share one limit. I would read the forwarded address, and only from a proxy I trust.
-4. Page the lite page and bound its size.
-5. Put it on AWS for real, with https and backups, and measure the cost for a month before I write a number down.
-6. [Add: what I want to learn from running it with real people.]
+2. Group reports by place and time, add utility reference numbers to updates, and name the stages after a utility's own steps.
+3. Make resolving harder. Right now one verified account can move an incident to resolved. I would require a municipality account, or several people, before an incident can be marked resolved.
+4. Handle the proxy problem. The per-IP limits use the address the app sees. Behind a load balancer that would be the balancer's address, and everyone would share one limit. I would read the forwarded address, and only from a proxy I trust.
+5. Page the lite page and bound its size.
+6. Put it on AWS for real, with https and backups, and measure the cost for a month before I write a number down.
+7. [Add: what I want to learn from running it with real people.]
 
 [Add: a closing paragraph in my own words about what I learned building it.]
