@@ -1,14 +1,29 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.stages import Stage
 
 
 def utc_now() -> datetime:
     """Current time in UTC, used as a default timestamp."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
+
+
+class Area(Base):
+    """A place we group services by, such as a suburb or a municipality."""
+
+    __tablename__ = "areas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    esp_area_id: Mapped[str | None] = mapped_column(String(100))  # id from the ESP API
+
+    services: Mapped[list["Service"]] = relationship(back_populates="area")
 
 
 class Service(Base):
@@ -21,7 +36,9 @@ class Service(Base):
     category: Mapped[str] = mapped_column(String(30))  # electricity, online, water, network, municipal
     source: Mapped[str] = mapped_column(String(30))  # esp, statuspage, crowd
     source_ref: Mapped[str | None] = mapped_column(String(200))  # ESP area id or status page URL
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("areas.id"))
 
+    area: Mapped["Area | None"] = relationship(back_populates="services")
     incidents: Mapped[list["Incident"]] = relationship(back_populates="service")
     reports: Mapped[list["Report"]] = relationship(back_populates="service")
 
@@ -34,10 +51,29 @@ class Incident(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
     title: Mapped[str] = mapped_column(String(200))
+    stage: Mapped[int] = mapped_column(default=int(Stage.REPORTED))
     started_at: Mapped[datetime] = mapped_column(default=utc_now)
     ended_at: Mapped[datetime | None] = mapped_column(default=None)
 
     service: Mapped["Service"] = relationship(back_populates="incidents")
+    updates: Mapped[list["IncidentUpdate"]] = relationship(back_populates="incident")
+
+
+class IncidentUpdate(Base):
+    """One account moving an incident to a new stage. One row per account per incident."""
+
+    __tablename__ = "incident_updates"
+    __table_args__ = (UniqueConstraint("incident_id", "user_id", name="uq_incident_user"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    incident_id: Mapped[int] = mapped_column(ForeignKey("incidents.id"))
+    user_id: Mapped[str] = mapped_column(String(64))
+    from_stage: Mapped[int]
+    to_stage: Mapped[int]
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+    incident: Mapped["Incident"] = relationship(back_populates="updates")
 
 
 class Report(Base):
