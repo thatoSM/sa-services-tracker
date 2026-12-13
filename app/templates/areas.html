@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Reliability by suburb{% endblock %}
+{% block content %}
+  <h1>Reliability by suburb</h1>
+  <p>The last 90 days, counting only incidents that someone confirmed.</p>
+  {% if records %}
+  <table>
+    <tr><th>Suburb</th><th>Uptime</th><th>Incidents</th><th>Total downtime</th></tr>
+    {% for r in records %}
+    <tr>
+      <td><a href="/areas/{{ r.area_id }}">{{ r.area }}</a></td>
+      <td>{{ r.uptime_percent }}%</td>
+      <td>{{ r.incident_count }}</td>
+      <td>{{ r.downtime_text }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No areas yet.</p>
+  {% endif %}
+{% endblock %}
