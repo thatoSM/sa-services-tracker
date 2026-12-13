@@ -106,7 +106,101 @@ def test_vendored_leaflet_is_served(client):
 def test_api_confidence_ignores_unverified_accounts(client, session, data):
     from app.models import IncidentUpdate
 
-    session.add(IncidentUpdate(incident_id=data["on_map"], user_id="mallory", from_stage=1, to_stage=2))
+    session.add(
+        IncidentUpdate(incident_id=data["on_map"], user_id="mallory", from_stage=1, to_stage=2)
+    )
     session.commit()
     body = {i["id"]: i for i in client.get("/api/incidents").json()}
     assert body[data["on_map"]]["confirmed_by"] == 2
+
+
+# ---------- open read API ----------
+
+
+def test_filter_by_category_and_service(client, data):
+    body = client.get("/api/incidents?category=online").json()
+    assert [i["title"] for i in body] == ["Site down <b>now</b>"]
+    on_map = client.get(
+        f"/api/incidents?service_id={client.get('/api/incidents').json()[1]['service_id']}"
+    )
+    assert on_map.status_code == 200
+
+
+def test_filter_by_stage_overrides_hiding_resolved(client, data):
+    body = client.get("/api/incidents?stage=resolved").json()
+    assert [i["title"] for i in body] == ["Old outage"]
+
+
+def test_bad_stage_is_422(client, data):
+    assert client.get("/api/incidents?stage=nonsense").status_code == 422
+
+
+def test_paging(client, data):
+    first = client.get("/api/incidents?include_resolved=true&limit=1").json()
+    second = client.get("/api/incidents?include_resolved=true&limit=1&offset=1").json()
+    assert len(first) == len(second) == 1 and first[0]["id"] != second[0]["id"]
+    assert client.get("/api/incidents?limit=501").status_code == 422
+    assert client.get("/api/incidents?limit=0").status_code == 422
+
+
+def test_since_filter(client, data):
+    assert client.get("/api/incidents?since=2999-01-01T00:00:00").json() == []
+
+
+def test_services_endpoint(client, data):
+    names = {s["name"] for s in client.get("/api/services").json()}
+    assert names == {"Sandton power", "Some website"}
+
+
+def test_public_reports_never_show_who_sent_them(client, session, sign_in):
+    from app.models import Service
+
+    service = Service(name="Grid", category="electricity", source="crowd")
+    session.add(service)
+    session.commit()
+    sign_in("alice")
+    client.post(
+        "/api/reports",
+        json={
+            "service_id": service.id,
+            "description": "dark street",
+            "latitude": -26.1,
+            "longitude": 28.0,
+        },
+    )
+    response = client.get("/api/reports")
+    body = response.json()
+    assert body[0]["description"] == "dark street"
+    assert set(body[0]) == {
+        "id",
+        "service_id",
+        "incident_id",
+        "description",
+        "latitude",
+        "longitude",
+        "created_at",
+    }
+    assert "alice" not in response.text
+    assert client.get(f"/api/reports?service_id={service.id + 99}").json() == []
+
+
+def test_any_website_may_read_but_not_write(client, data):
+    read = client.get("/api/incidents", headers={"Origin": "https://example.org"})
+    assert read.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in read.headers
+    assert read.headers["cache-control"] == "public, max-age=30"
+
+    preflight = client.options(
+        "/api/reports",
+        headers={"Origin": "https://example.org", "Access-Control-Request-Method": "POST"},
+    )
+    assert preflight.status_code == 400
+
+
+def test_html_pages_are_not_cached_as_open_data(client, data):
+    assert "cache-control" not in client.get("/").headers
+
+
+def test_openapi_docs_describe_the_api(client):
+    assert client.get("/docs").status_code == 200
+    assert "/api/services" in client.get("/openapi.json").json()["paths"]

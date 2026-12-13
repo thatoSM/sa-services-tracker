@@ -22,7 +22,9 @@ OpenStreetMap, Docker, GitHub Actions and Terraform (AWS).
 - **Confidence is the number of distinct accounts** that updated an incident.
 - **Secrets stay in a local `.env` file** that git ignores. `tests/test_repo_hygiene.py` checks it.
 
-Not built yet: login, report submission from the website, and per-account and per-IP rate limits.
+- **Sign-in is by emailed link.** There are no passwords. An account is verified after it uses a link once.
+- **Confidence counts distinct verified people.** Automatic status checks never count as people.
+- **Rate limits** apply to sign-in links, reports and stage updates, per account and per IP address (IPs are stored hashed).
 
 ## Run it on your machine (PowerShell)
 
@@ -40,10 +42,41 @@ Not built yet: login, report submission from the website, and per-account and pe
 | Address | What it is |
 |---|---|
 | `/` | Map and list of open incidents |
-| `/incidents/<id>` | One incident and its history |
+| `/incidents/<id>` | One incident, its history, a restoration estimate and the update form |
+| `/report` | Report a problem (sign-in needed) |
+| `/areas`, `/areas/<id>` | Reliability record per suburb, last 90 days |
+| `/municipalities` | Response scorecard per municipality |
+| `/signin` | Ask for a sign-in link |
 | `/lite` | Plain page, no map or scripts, for slow or costly data |
-| `/api/incidents` | The same data as JSON |
+| `/docs` | Interactive description of the open API |
 | `/health` | Returns `{"status": "ok"}` |
+
+## Open read API
+
+Everything under `/api` is public, needs no key, and can be read from any website
+(`GET` only, no cookies). Answers may be cached for 30 seconds. It comes from public
+reports, so it is not an official source. Examples in PowerShell:
+
+```powershell
+Invoke-RestMethod "http://localhost:8000/api/incidents?category=electricity&limit=10"
+Invoke-RestMethod "http://localhost:8000/api/incidents?stage=resolved&since=2026-01-01T00:00:00"
+Invoke-RestMethod http://localhost:8000/api/services
+Invoke-RestMethod http://localhost:8000/api/areas
+Invoke-RestMethod http://localhost:8000/api/municipalities
+Invoke-RestMethod "http://localhost:8000/api/reports?service_id=1"
+```
+
+Lists take `limit` (1 to 500) and `offset`. Reports never include who sent them.
+
+## Running the status-page poller and admin commands
+
+```powershell
+python -m app.admin add-statuspage "GitHub" https://www.githubstatus.com online
+python -m app.poller                      # one check by hand
+# set POLLER_ENABLED=true in .env to check every few minutes while the site runs
+python -m app.admin set-role you@example.com municipality
+python -m app.admin set-municipality "Sandton" "City of Johannesburg"
+```
 
 ## Deploying
 

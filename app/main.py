@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app import config
@@ -25,7 +26,30 @@ async def lifespan(_app: FastAPI):
         scheduler.shutdown(wait=False)
 
 
-app = FastAPI(title="SA Services Status Tracker", lifespan=lifespan)
+app = FastAPI(
+    title="SA Services Status Tracker",
+    description=(
+        "Open read API. Everything under /api is public, needs no key and can be read from any "
+        "website. It is built from reports by the public, so it is not an official source."
+    ),
+    lifespan=lifespan,
+)
+
+# Anyone may read from any website, but no cookies are sent and nothing but GET is allowed.
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_credentials=False
+)
+
+
+@app.middleware("http")
+async def cache_open_data(request: Request, call_next):
+    """Let browsers and proxies reuse open-data answers for 30 seconds."""
+    response = await call_next(request)
+    if request.method == "GET" and request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "public, max-age=30"
+    return response
+
+
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(api.router)
 app.include_router(auth.router)
