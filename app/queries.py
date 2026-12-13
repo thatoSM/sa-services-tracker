@@ -7,6 +7,13 @@ from app.incidents import confidence_label
 from app.models import Area, Incident, IncidentUpdate, Report, Service, User
 from app.stages import Stage
 
+# Who made an update, in words. We never show email addresses or account ids.
+ROLE_LABELS = {
+    "resident": "a resident account",
+    "municipality": "a municipality account",
+    "system": "an automatic status check",
+}
+
 
 def _people_count():
     """A subquery: for each incident, how many distinct verified accounts updated it."""
@@ -86,8 +93,9 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
         session.scalar(select(func.count()).select_from(Report).where(Report.incident_id == incident_id))
         or 0
     )
-    updates = session.scalars(
-        select(IncidentUpdate)
+    updates = session.execute(
+        select(IncidentUpdate, User.role)
+        .outerjoin(User, User.id == IncidentUpdate.user_id)
         .where(IncidentUpdate.incident_id == incident_id)
         .order_by(IncidentUpdate.created_at, IncidentUpdate.id)
     )
@@ -97,7 +105,8 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
             "to_stage": Stage(u.to_stage).name.lower(),
             "note": u.note,
             "at": u.created_at.isoformat(),
+            "by": ROLE_LABELS.get(role, "an account"),
         }
-        for u in updates
+        for u, role in updates
     ]
     return detail

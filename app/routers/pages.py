@@ -1,13 +1,36 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import queries
-from app.auth import current_user
-from app.models import User
+from app.auth import current_user, require_user
+from app.incidents import advance_stage
+from app.models import IncidentUpdate, User
+from app.stages import Stage, StageError
 from app.web import get_db, templates
 
 router = APIRouter()
+
+
+def incident_context(
+    db: Session, incident: dict, user: User | None, error: str | None = None
+) -> dict:
+    """What the incident page needs, including which stage buttons this person may press."""
+    next_stages = []
+    if user is not None and incident["stage_number"] < int(Stage.RESOLVED):
+        already = db.scalar(
+            select(IncidentUpdate.id).where(
+                IncidentUpdate.incident_id == incident["id"], IncidentUpdate.user_id == user.id
+            )
+        )
+        if already is None:
+            next_stages = [
+                {"number": int(s), "name": s.name.lower()}
+                for s in Stage
+                if int(s) > incident["stage_number"]
+            ]
+    return {"incident": incident, "user": user, "next_stages": next_stages, "error": error}
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -41,4 +64,32 @@ def history(
     found = queries.get_incident(db, incident_id)
     if found is None:
         raise HTTPException(status_code=404, detail="Incident not found")
-    return templates.TemplateResponse(request, "incident.html", {"incident": found, "user": user})
+    return templates.TemplateResponse(request, "incident.html", incident_context(db, found, user))
+
+
+@router.post("/incidents/{incident_id}/stage", response_class=HTMLResponse)
+def move_stage(
+    request: Request,
+    incident_id: int,
+    stage: int = Form(...),
+    note: str = Form(""),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    """Move an incident forward. The only way a stage changes is advance_stage()."""
+    if queries.get_incident(db, incident_id) is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    error = None
+    try:
+        advance_stage(db, incident_id, user.id, Stage(stage), note.strip() or None)
+    except StageError as problem:
+        error = str(problem)
+    except ValueError:
+        error = "That is not a stage."
+    found = queries.get_incident(db, incident_id)
+    return templates.TemplateResponse(
+        request,
+        "incident.html",
+        incident_context(db, found, user, error),
+        status_code=400 if error else 200,
+    )

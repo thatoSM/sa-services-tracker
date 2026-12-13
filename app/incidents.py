@@ -1,11 +1,16 @@
 """The only place an incident's stage is allowed to change."""
 
+from datetime import timedelta
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Incident, IncidentUpdate, User, utc_now
 from app.stages import Stage, StageError
+
+UPDATES_PER_ACCOUNT_PER_HOUR = 20
+MAX_NOTE = 500
 
 
 def advance_stage(
@@ -30,6 +35,18 @@ def advance_stage(
         raise StageError(f"Incident {incident_id} does not exist.")
 
     new_stage = Stage(new_stage)
+    if note is not None and len(note) > MAX_NOTE:
+        raise StageError(f"Please keep the note under {MAX_NOTE} characters.")
+    recent = session.scalar(
+        select(func.count())
+        .select_from(IncidentUpdate)
+        .where(
+            IncidentUpdate.user_id == user_id,
+            IncidentUpdate.created_at > utc_now().replace(tzinfo=None) - timedelta(hours=1),
+        )
+    )
+    if recent >= UPDATES_PER_ACCOUNT_PER_HOUR:
+        raise StageError("You are updating too fast. Please wait a while.")
     if new_stage <= incident.stage:
         raise StageError(
             f"Stage can only move forward. It is {Stage(incident.stage).name} "
