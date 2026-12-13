@@ -110,6 +110,40 @@ python -m app.admin set-role you@example.com municipality
 python -m app.admin set-municipality "Sandton" "City of Johannesburg"
 ```
 
+## Outage prediction (experiment, synthetic data only)
+
+> **This is a stretch experiment on made-up data.** There is no real outage history yet, so
+> everything below uses outages invented by a random generator (`forecast/data.py`). The numbers do
+> not say how well real outages can be predicted. The live site does not use this code: nothing in
+> `app/` imports it, it is not in the Docker image, and no page, endpoint or table changed.
+
+What it tries to do: for each suburb and day, guess whether an outage will start, in which 4-hour
+window, and how long it will last, then compare with the plain baseline (suburb averages and median
+length, like the site's "typical time to fix"). The test is walk-forward in time: learn from the
+past, test on the next stretch, move forward. Nothing is shuffled and the future is never seen.
+
+Run it: `python scripts/forecast_backtest.py` (add `--write-readme` to refresh the table). It needs
+no database. CI runs it and shows the result in the job summary. Once the site has real incidents,
+the plan is to feed them in and re-run, and I will not trust any number until then.
+
+<!-- forecast:start -->
+**SYNTHETIC DATA. These outages were made up by a random generator, not recorded anywhere. The numbers below show that the code works and how a method behaves on a pattern I planted. They say nothing about how well real outages can be predicted.**
+
+Generator seed 7: 12 made-up suburbs, 540 days from 2025-01-01 to 2026-06-24, 2505 made-up outages. Walk-forward test: the first 270 days are only for learning, then 6 test stretches of up to 45 days, each predicted using only the days before it. 3240 suburb-days were tested; an outage started on 29.6% of them. "Yes, outage today" means a predicted chance of 40% or more (chosen before running, not tuned).
+
+| What | Baseline (suburb averages) | Model | Better is |
+|---|---|---|---|
+| Precision of "outage today" | 38.3% | 37.7% | higher |
+| Recall of "outage today" | 41.3% | 35.9% | higher |
+| Brier score of the daily chance | 0.1996 | 0.2004 | lower |
+| Right 4-hour window (chance is 16.7%) | 23.8% | 43.1% | higher |
+| Duration error, MAE in hours | 1.27 | 1.31 | lower |
+
+**Verdict, computed from the numbers above:** the model is better than the baseline on start window, and is not better on recall of outage days, precision of outage days, Brier score, duration error (MAE). A "not better" can also be a tie or noise.
+
+The baseline is what the live site does today: the suburb's overall rate, the most common window in the whole city, and the suburb's median length. Duration is scored only on days that really had an outage. These figures are for made-up data and only show the code works.
+<!-- forecast:end -->
+
 ## Deploying
 
 **Start with [`LAUNCH.md`](LAUNCH.md)**: the free path (Neon, Render, Brevo), the settings list, a one-command key check (`python -m app.verify`) and teardown.
