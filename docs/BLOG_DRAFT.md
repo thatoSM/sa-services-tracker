@@ -97,7 +97,7 @@ I want this section to be honest, because it is the part people skip.
 
 - The AWS Terraform has been written and checked with `terraform validate` in CI, but never applied. I have not run the site on AWS. There is no https and no database backup in that design.
 - Street-level incidents, checking reference numbers with the utility, checked municipality phone numbers and any machine-learning estimate are all planned, not built.
-- The EskomSePush client is still a stub, and the Neon database is not connected. Tests run on a PostGIS container.
+- The EskomSePush client is written against the 3.1 API (with a cache and a 50 credits a day budget) and tested only with fake responses, because I have not used a real token. Its credit count lives in memory, so a restart forgets it. The Neon database is not connected yet. Tests run on a PostGIS container.
 - Sign-in emails need SMTP settings. Without them the link prints in the console, which is fine for me and useless for anyone else.
 - The Docker image size and the monthly AWS cost are still blank in the README because I have not measured them.
 
