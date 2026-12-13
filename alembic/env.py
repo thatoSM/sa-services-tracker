@@ -2,13 +2,9 @@ from alembic import context
 from app import models  # noqa: F401  (importing registers the tables)
 from app.config import DATABASE_URL
 from app.db import Base, engine
+from app.migration_filter import include_object
 
 target_metadata = Base.metadata
-
-
-def include_object(obj, name, type_, reflected, compare_to):
-    """Ignore tables that PostGIS creates for itself, so autogenerate never touches them."""
-    return not (type_ == "table" and name == "spatial_ref_sys")
 
 
 def run_migrations_offline() -> None:

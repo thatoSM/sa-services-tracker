@@ -58,11 +58,12 @@ def test_models_and_migrations_agree(clean_db, monkeypatch):
     from alembic.migration import MigrationContext
 
     from app.db import Base
+    from app.migration_filter import include_object
 
     upgrade(clean_db, monkeypatch, "head")
     with clean_db.connect() as connection:
         context = MigrationContext.configure(
             connection,
-            opts={"include_object": lambda obj, name, type_, *_: name != "spatial_ref_sys"},
+            opts={"include_object": include_object},
         )
         assert compare_metadata(context, Base.metadata) == []
