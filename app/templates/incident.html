@@ -7,6 +7,11 @@
     <span class="stage stage-{{ incident.stage }}">{{ incident.stage }}</span> &middot;
     {{ incident.confirmed_label }}</p>
   <p>Started {{ incident.started_at }}{% if incident.ended_at %}, ended {{ incident.ended_at }}{% endif %}</p>
+  {% if incident.restoration_estimate %}
+  <p>Typical time to fix: about {{ incident.restoration_estimate.text }}
+    (the median of {{ incident.restoration_estimate.sample_size }} past incidents of
+    {{ incident.restoration_estimate.scope }}). This is a guess from history, not a promise.</p>
+  {% endif %}
   <p>{{ incident.report_count }} report{{ '' if incident.report_count == 1 else 's' }} from the public</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if next_stages %}
