@@ -5,7 +5,7 @@ import sys
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import Service, User
+from app.models import Area, Service, User
 
 ROLES = ("resident", "municipality", "system")
 
@@ -31,10 +31,21 @@ def add_statuspage(name: str, url: str, category: str) -> None:
         print(f"Added {name}. The poller will check {url} when it is switched on.")
 
 
+def set_municipality(area_name: str, municipality: str) -> None:
+    with SessionLocal() as session:
+        area = session.scalar(select(Area).where(Area.name == area_name))
+        if area is None:
+            raise SystemExit("No area with that exact name.")
+        area.municipality = municipality
+        session.commit()
+        print(f"{area.name} now belongs to {municipality}.")
+
+
 USAGE = (
     "Usage:\n"
     "  python -m app.admin set-role EMAIL ROLE\n"
-    "  python -m app.admin add-statuspage NAME HTTPS_URL CATEGORY"
+    "  python -m app.admin add-statuspage NAME HTTPS_URL CATEGORY\n"
+    "  python -m app.admin set-municipality AREA_NAME MUNICIPALITY"
 )
 
 if __name__ == "__main__":
@@ -43,5 +54,7 @@ if __name__ == "__main__":
         set_role(args[1], args[2])
     elif len(args) == 4 and args[0] == "add-statuspage":
         add_statuspage(args[1], args[2], args[3])
+    elif len(args) == 3 and args[0] == "set-municipality":
+        set_municipality(args[1], args[2])
     else:
         raise SystemExit(USAGE)

@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app import config
-from app.routers import api, areas, auth, pages, reports
+from app.routers import api, areas, auth, municipalities, pages, reports
 from app.web import BASE_DIR
 
 
@@ -30,6 +30,7 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(api.router)
 app.include_router(auth.router)
 app.include_router(areas.router)
+app.include_router(municipalities.router)
 app.include_router(reports.router)
 app.include_router(pages.router)
 

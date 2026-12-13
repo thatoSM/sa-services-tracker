@@ -22,6 +22,7 @@ class Area(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     location = mapped_column(Geometry("POINT", srid=4326), nullable=True)  # centre of the area
     esp_area_id: Mapped[str | None] = mapped_column(String(100))  # id from the ESP API
+    municipality: Mapped[str | None] = mapped_column(String(100))  # who is responsible for it
 
     services: Mapped[list["Service"]] = relationship(back_populates="area")
 
