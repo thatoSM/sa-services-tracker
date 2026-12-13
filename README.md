@@ -122,6 +122,7 @@ Run `python scripts/benchmark.py` to measure the site. It needs a PostGIS databa
 on every pull request and shows the table in the job summary.
 
 <!-- benchmark:start -->
+(refresh in progress)
 Measured by `scripts/benchmark.py` on a GitHub Actions runner, Python 3.13.18, 4 CPUs, on 2026-12-13, with 3000 made-up incidents, 1000 reports and 30 areas in PostGIS. Latency is the app answering in-process with the real database and real pages, 200 requests per page, no network, so real visitors will see more. Re-run it to refresh these numbers.
 
 | What | p50 | p95 |
