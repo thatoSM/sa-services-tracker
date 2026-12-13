@@ -17,6 +17,11 @@ ROLE_LABELS = {
 }
 
 
+# An incident's suburb is the one stored on the incident. Older rows without one fall back to
+# the suburb of the service.
+INCIDENT_AREA = func.coalesce(Incident.area_id, Service.area_id)
+
+
 def _people_count():
     """A subquery: for each incident, how many distinct verified accounts updated it."""
     return (
@@ -78,7 +83,7 @@ def _row_to_dict(row) -> dict:
         "id": incident.id,
         "title": incident.title,
         "service_id": service.id,
-        "area_id": service.area_id,
+        "area_id": incident.area_id or service.area_id,
         "service": service.name,
         "category": service.category,
         "stage": Stage(incident.stage).name.lower(),
@@ -115,7 +120,7 @@ def list_incidents(
             people.c.people,
         )
         .join(Service, Incident.service_id == Service.id)
-        .outerjoin(Area, Service.area_id == Area.id)
+        .outerjoin(Area, INCIDENT_AREA == Area.id)
         .outerjoin(people, people.c.incident_id == Incident.id)
         .order_by(Incident.started_at.desc(), Incident.id.desc())
         .limit(limit)
@@ -128,7 +133,7 @@ def list_incidents(
     if category:
         query = query.where(Service.category == category)
     if area_id is not None:
-        query = query.where(Service.area_id == area_id)
+        query = query.where(INCIDENT_AREA == area_id)
     if service_id is not None:
         query = query.where(Service.id == service_id)
     if since is not None:
@@ -203,7 +208,7 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
             people.c.people,
         )
         .join(Service, Incident.service_id == Service.id)
-        .outerjoin(Area, Service.area_id == Area.id)
+        .outerjoin(Area, INCIDENT_AREA == Area.id)
         .outerjoin(people, people.c.incident_id == Incident.id)
         .where(Incident.id == incident_id)
     ).first()

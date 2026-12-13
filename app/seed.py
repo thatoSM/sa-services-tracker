@@ -34,9 +34,13 @@ def seed() -> None:
         session.add_all([grid, water])
         session.flush()
 
-        power_cut = Incident(service_id=grid.id, title="Power out on Rivonia Road")
-        no_water = Incident(service_id=water.id, title="No water in the CBD")
-        fixed = Incident(service_id=water.id, title="Burst pipe on Long Street")
+        power_cut = Incident(
+            service_id=grid.id, area_id=sandton.id, title="Power out on Rivonia Road"
+        )
+        no_water = Incident(service_id=water.id, area_id=cape_town.id, title="No water in the CBD")
+        fixed = Incident(
+            service_id=water.id, area_id=cape_town.id, title="Burst pipe on Long Street"
+        )
         session.add_all([power_cut, no_water, fixed])
         session.commit()
 

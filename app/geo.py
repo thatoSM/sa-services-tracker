@@ -44,3 +44,21 @@ def nearest_area(session: Session, latitude: float, longitude: float) -> Area | 
         .limit(1)
     )
     return session.scalars(query).first()
+
+
+MAX_AREA_DISTANCE_M = 50_000
+
+
+def area_for_point(
+    session: Session, latitude: float, longitude: float, max_m: float = MAX_AREA_DISTANCE_M
+) -> Area | None:
+    """The area whose centre is nearest a spot, if one is within max_m metres. Otherwise None."""
+    spot = cast(point(latitude, longitude), Geography)
+    here = cast(Area.location, Geography)
+    query = (
+        select(Area)
+        .where(Area.location.is_not(None), func.ST_DWithin(here, spot, max_m))
+        .order_by(func.ST_Distance(here, spot))
+        .limit(1)
+    )
+    return session.scalars(query).first()

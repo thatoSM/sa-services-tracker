@@ -6,9 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import RateLimited, _naive_now
-from app.geo import point
-from app.models import Incident, Report, Service, User
-from app.stages import Stage
+from app.clustering import assign_reports
+from app.geo import area_for_point, point
+from app.models import Report, Service, User
 
 # Limits. Each one counts rows in the reports table, so there is no extra bookkeeping.
 REPORTS_PER_ACCOUNT_PER_HOUR = 5
@@ -78,21 +78,14 @@ def create_report(
     ):
         raise RateLimited(int(SAME_SERVICE_COOLDOWN.total_seconds()))
 
-    incident = session.scalar(
-        select(Incident)
-        .where(Incident.service_id == service_id, Incident.stage != int(Stage.RESOLVED))
-        .order_by(Incident.started_at.desc())
-    )
-    if incident is None:
-        incident = Incident(
-            service_id=service_id, title=f"{service.name}: reported problem", started_at=now
-        )
-        session.add(incident)
-        session.flush()
+    area_id = service.area_id
+    if area_id is None:
+        nearby = area_for_point(session, latitude, longitude)
+        area_id = nearby.id if nearby else None
 
     report = Report(
         service_id=service_id,
-        incident_id=incident.id,
+        area_id=area_id,
         user_id=user.id,
         description=description,
         location=point(latitude, longitude),
@@ -100,5 +93,9 @@ def create_report(
         created_at=now,
     )
     session.add(report)
+    session.flush()
+    # Group this report with the others about the same service and suburb. This is the only
+    # place an incident is born from reports.
+    assign_reports(session, service_id, area_id, now)
     session.commit()
     return report

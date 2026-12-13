@@ -52,6 +52,7 @@ class Incident(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
     title: Mapped[str] = mapped_column(String(200))
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("areas.id"))  # the suburb it is in
     stage: Mapped[int] = mapped_column(default=int(Stage.REPORTED))
     started_at: Mapped[datetime] = mapped_column(default=utc_now)
     ended_at: Mapped[datetime | None] = mapped_column(default=None)
@@ -89,6 +90,7 @@ class Report(Base):
     reporter_hash: Mapped[str] = mapped_column(String(64))  # hashed IP, for spam limits
     user_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("users.id"))
     incident_id: Mapped[int | None] = mapped_column(ForeignKey("incidents.id"))
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("areas.id"))  # nearest area, or the service's
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
     service: Mapped["Service"] = relationship(back_populates="reports")
