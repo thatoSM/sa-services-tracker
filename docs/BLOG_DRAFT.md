@@ -58,7 +58,7 @@ Two guards matter here:
 
 Everything under `/api` is public, needs no key, and can be read from any website, with GET only and no cookies. There is also a plain `/lite` page with no map, no scripts and no stylesheet, for people on slow or costly data.
 
-I will only say what I measured. In the CI benchmark (3000 made-up incidents, a GitHub Actions runner, no network), the `/lite` page is 20,848 bytes. The home page's HTML is 37,618 bytes, and it also needs 162,358 bytes of Leaflet, plus map tiles from OpenStreetMap that I did not measure. So the lite page is lighter, but with thousands of open incidents it is not tiny, because it lists all of them. I would add paging to it.
+I will only say what I measured. In the CI benchmark (3000 made-up incidents, a GitHub Actions runner, no network), the `/lite` page is 21,720 bytes. The home page's HTML is 43,073 bytes, and it also needs 162,358 bytes of Leaflet, plus map tiles from OpenStreetMap that I did not measure. So the lite page is lighter, but with thousands of open incidents it is not tiny, because it lists all of them. I would add paging to it.
 
 ## How `advance_stage` works
 
@@ -89,7 +89,7 @@ These are speed bumps, not a wall. A determined person with many real email addr
 
 ## What I measured
 
-On a GitHub Actions runner, in-process with the real database, 200 requests per page, p95 is under 13 ms for the incident pages and the home page, about 56 ms for `/api/areas`, and about 59 ms for `/municipalities`. That excludes network time, so real visitors will wait longer. The test suite had 159 passing tests and 86.5% line coverage of the `app/` folder when that benchmark ran; the suite has grown since, so those two numbers are out of date until the benchmark runs again. These come from one run, on one kind of machine, with made-up data. I have not run this with real users.
+On a GitHub Actions runner, in-process with the real database, 200 requests per page, p95 is about 33 ms for the home page, about 16 ms for one incident page, about 68 ms for `/api/areas` and about 79 ms for `/municipalities`. These are slower than my first run (the home page was about 12 ms), because incidents now carry a trust-weighted confidence and area grouping, and I have not yet looked for ways to speed that up. That excludes network time, so real visitors will wait longer. The test suite has 211 passing tests and 88.4% line coverage of the `app/` folder. These come from one run, on one kind of machine, with made-up data. I have not run this with real users.
 
 ## What is not done
 
