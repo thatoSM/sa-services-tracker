@@ -7,6 +7,7 @@
     <span class="stage stage-{{ incident.stage }}">{{ incident.stage }}</span> &middot;
     {{ incident.confirmed_label }}</p>
   <p>Started {{ incident.started_at }}{% if incident.ended_at %}, ended {{ incident.ended_at }}{% endif %}</p>
+  <p>{{ incident.report_count }} report{{ '' if incident.report_count == 1 else 's' }} from the public</p>
   <h2>History</h2>
   {% if incident.history %}
   <ol>

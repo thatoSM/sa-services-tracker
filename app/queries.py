@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.incidents import confidence_label
-from app.models import Area, Incident, IncidentUpdate, Service, User
+from app.models import Area, Incident, IncidentUpdate, Report, Service, User
 from app.stages import Stage
 
 
@@ -82,6 +82,10 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
         return None
 
     detail = _row_to_dict(row)
+    detail["report_count"] = (
+        session.scalar(select(func.count()).select_from(Report).where(Report.incident_id == incident_id))
+        or 0
+    )
     updates = session.scalars(
         select(IncidentUpdate)
         .where(IncidentUpdate.incident_id == incident_id)

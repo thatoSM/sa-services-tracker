@@ -86,6 +86,8 @@ class Report(Base):
     description: Mapped[str] = mapped_column(String(500))
     location = mapped_column(Geometry("POINT", srid=4326), nullable=False)  # where the outage was reported
     reporter_hash: Mapped[str] = mapped_column(String(64))  # hashed IP, for spam limits
+    user_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("users.id"))
+    incident_id: Mapped[int | None] = mapped_column(ForeignKey("incidents.id"))
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
     service: Mapped["Service"] = relationship(back_populates="reports")

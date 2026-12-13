@@ -1,0 +1,94 @@
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import auth
+from app.models import Service, User
+from app.reports import MAX_DESCRIPTION, ReportError, create_report
+from app.web import get_db, templates
+
+router = APIRouter()
+
+
+class ReportIn(BaseModel):
+    service_id: int
+    description: str = Field(max_length=MAX_DESCRIPTION)
+    latitude: float
+    longitude: float
+
+
+def _submit(db, user, request, data: ReportIn):
+    try:
+        return create_report(
+            db,
+            user,
+            data.service_id,
+            data.description,
+            data.latitude,
+            data.longitude,
+            auth.client_ip_hash(request),
+        )
+    except ReportError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except auth.RateLimited as error:
+        raise HTTPException(
+            status_code=429,
+            detail="You are reporting too fast. Please wait before sending another.",
+            headers={"Retry-After": str(error.retry_after)},
+        ) from error
+
+
+@router.post("/api/reports", status_code=201)
+def post_report(
+    data: ReportIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.require_user),
+) -> dict:
+    """Send a report. You must be signed in. Returns the new report and its incident."""
+    report = _submit(db, user, request, data)
+    return {"report_id": report.id, "incident_id": report.incident_id}
+
+
+@router.get("/report", response_class=HTMLResponse)
+def report_form(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(auth.current_user),
+):
+    services = db.scalars(select(Service).order_by(Service.name)).all()
+    return templates.TemplateResponse(request, "report.html", {"user": user, "services": services})
+
+
+@router.post("/report", response_class=HTMLResponse)
+def report_submit(
+    request: Request,
+    service_id: int = Form(...),
+    description: str = Form(...),
+    latitude: float = Form(...),
+    longitude: float = Form(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.require_user),
+):
+    services = db.scalars(select(Service).order_by(Service.name)).all()
+    data = ReportIn(
+        service_id=service_id,
+        description=description[: MAX_DESCRIPTION + 1],
+        latitude=latitude,
+        longitude=longitude,
+    )
+    try:
+        report = _submit(db, user, request, data)
+    except HTTPException as error:
+        return templates.TemplateResponse(
+            request,
+            "report.html",
+            {"user": user, "services": services, "error": error.detail},
+            status_code=error.status_code,
+            headers=error.headers,
+        )
+    return templates.TemplateResponse(
+        request, "report.html", {"user": user, "services": services, "done": report.incident_id}
+    )
