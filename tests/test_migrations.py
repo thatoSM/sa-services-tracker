@@ -37,9 +37,7 @@ def test_old_report_coordinates_survive_the_upgrade(clean_db, monkeypatch):
     upgrade(clean_db, monkeypatch, "head")
 
     with clean_db.connect() as connection:
-        row = connection.execute(
-            text("SELECT ST_Y(location), ST_X(location) FROM reports")
-        ).one()
+        row = connection.execute(text("SELECT ST_Y(location), ST_X(location) FROM reports")).one()
     assert row == (-26.2, 28.04)
 
 
@@ -67,3 +65,32 @@ def test_models_and_migrations_agree(clean_db, monkeypatch):
             opts={"include_object": include_object},
         )
         assert compare_metadata(context, Base.metadata) == []
+
+
+def test_old_incidents_and_reports_take_the_suburb_of_their_service(clean_db, monkeypatch):
+    upgrade(clean_db, monkeypatch, "0005")
+    with clean_db.begin() as connection:
+        connection.execute(text("INSERT INTO areas (name) VALUES ('Old suburb')"))
+        connection.execute(
+            text(
+                "INSERT INTO services (name, category, source, area_id) VALUES ('s', 'water', 'crowd', 1)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO incidents (service_id, title, stage, started_at) "
+                "VALUES (1, 'old outage', 1, now())"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO reports (service_id, description, location, reporter_hash, created_at) "
+                "VALUES (1, 'x', ST_SetSRID(ST_MakePoint(28, -26), 4326), 'h', now())"
+            )
+        )
+
+    upgrade(clean_db, monkeypatch, "head")
+
+    with clean_db.connect() as connection:
+        assert connection.execute(text("SELECT area_id FROM incidents")).scalar() == 1
+        assert connection.execute(text("SELECT area_id FROM reports")).scalar() == 1

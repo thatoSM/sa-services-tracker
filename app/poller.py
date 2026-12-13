@@ -77,7 +77,11 @@ def poll_service(session: Session, client: httpx.Client, service: Service) -> st
     if status["indicator"] != "none":
         if incident is not None:
             return "unchanged"
-        incident = Incident(service_id=service.id, title=f"{service.name}: {status['description']}")
+        incident = Incident(
+            service_id=service.id,
+            area_id=service.area_id,
+            title=f"{service.name}: {status['description']}",
+        )
         session.add(incident)
         session.commit()
         opener = _system_user(session, OPENER_ID)

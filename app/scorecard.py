@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import _naive_now
 from app.models import Area, Incident, IncidentUpdate, Service, User
-from app.queries import format_duration
+from app.queries import INCIDENT_AREA, format_duration
 from app.stages import Stage
 
 WINDOW_DAYS = 90
@@ -35,7 +35,7 @@ def municipality_scorecards(
     rows = session.execute(
         select(Incident, Area.municipality)
         .join(Service, Service.id == Incident.service_id)
-        .join(Area, Area.id == Service.area_id)
+        .join(Area, Area.id == INCIDENT_AREA)
         .where(
             Area.municipality.is_not(None),
             Incident.stage >= int(Stage.CONFIRMED),

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import _naive_now
 from app.models import Area, Incident, Service
-from app.queries import format_duration
+from app.queries import INCIDENT_AREA, format_duration
 from app.stages import Stage
 
 WINDOW_DAYS = 90
@@ -39,7 +39,7 @@ def area_record(
         select(Incident)
         .join(Service, Service.id == Incident.service_id)
         .where(
-            Service.area_id == area.id,
+            INCIDENT_AREA == area.id,
             Incident.stage >= int(Stage.CONFIRMED),
             Incident.started_at < now,
             (Incident.ended_at.is_(None)) | (Incident.ended_at > window_start),
