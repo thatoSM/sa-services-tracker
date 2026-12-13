@@ -12,3 +12,5 @@ __pycache__/
 *.tfvars
 !terraform.tfvars.example
 crash.log
+.coverage
+.benchmark-coverage.json
