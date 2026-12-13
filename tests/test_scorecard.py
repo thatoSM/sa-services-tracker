@@ -55,7 +55,7 @@ def test_no_incidents_means_no_card(session, town):
 
 def test_response_rate_and_medians(session, town):
     for hours_to_reply, hours_to_fix in [(1, 5), (2, 6), (3, 7)]:
-        made = incident(session, town, 48, hours_to_fix, stage=4)
+        made = incident(session, town, 48, hours_to_fix, stage=5)
         reply(session, made, "clerk", hours_to_reply)
     incident(session, town, 24)  # confirmed, no reply, still open
 
@@ -64,7 +64,7 @@ def test_response_rate_and_medians(session, town):
     assert card["incidents"] == 4
     assert card["responded"] == 3
     assert card["response_percent"] == 75
-    assert card["resolved_percent"] == 75
+    assert card["restored_percent"] == 75
     assert card["median_response"] == "2 hours"
     assert card["median_restoration"] == "6 hours"
 

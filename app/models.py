@@ -73,6 +73,10 @@ class IncidentUpdate(Base):
     from_stage: Mapped[int]
     to_stage: Mapped[int]
     note: Mapped[str | None] = mapped_column(String(500))
+    # The utility's own number for this fault, if the person has one. Neighbours can quote it.
+    utility_reference_number: Mapped[str | None] = mapped_column(String(64))
+    # How the person knows: see app/incidents.py SOURCES.
+    source: Mapped[str] = mapped_column(String(30), default="own_observation")
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
     incident: Mapped["Incident"] = relationship(back_populates="updates")

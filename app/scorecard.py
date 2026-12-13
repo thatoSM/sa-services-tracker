@@ -1,4 +1,4 @@
-"""How quickly each municipality's accounts respond to confirmed incidents.
+"""How quickly each municipality's accounts respond to logged incidents.
 
 A "response" is an update from an account marked as a municipality account. Many
 municipalities may not use this site at all, so a low score can mean they are not on it,
@@ -38,7 +38,7 @@ def municipality_scorecards(
         .join(Area, Area.id == INCIDENT_AREA)
         .where(
             Area.municipality.is_not(None),
-            Incident.stage >= int(Stage.CONFIRMED),
+            Incident.stage >= int(Stage.LOGGED),
             Incident.started_at > since,
         )
     ).all()
@@ -60,14 +60,14 @@ def municipality_scorecards(
                 "municipality": municipality,
                 "incidents": 0,
                 "responded": 0,
-                "resolved": 0,
+                "restored": 0,
                 "response_seconds": [],
                 "restoration_seconds": [],
             },
         )
         card["incidents"] += 1
         if incident.ended_at is not None:
-            card["resolved"] += 1
+            card["restored"] += 1
             card["restoration_seconds"].append(
                 (incident.ended_at - incident.started_at).total_seconds()
             )
@@ -88,7 +88,7 @@ def municipality_scorecards(
                 "incidents": total,
                 "responded": card["responded"],
                 "response_percent": round(100 * card["responded"] / total),
-                "resolved_percent": round(100 * card["resolved"] / total),
+                "restored_percent": round(100 * card["restored"] / total),
                 "median_response": _median_text(card["response_seconds"]),
                 "median_restoration": _median_text(card["restoration_seconds"]),
             }

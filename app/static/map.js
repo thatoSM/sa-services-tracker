@@ -1,5 +1,11 @@
 // Draws one circle per open incident on an OpenStreetMap map.
-const COLOURS = { reported: "#b26a00", confirmed: "#b3261e", fixing: "#1a6fb3", resolved: "#2e7d32" };
+const COLOURS = {
+  reported: "#b26a00",
+  logged: "#8e24aa",
+  fault_finding: "#b3261e",
+  technicians_fixing: "#1a6fb3",
+  restored: "#2e7d32",
+};
 
 const map = L.map("map").setView([-28.5, 24.7], 5); // centre of South Africa
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -24,7 +30,7 @@ fetch("/api/incidents")
       link.href = `/incidents/${incident.id}`;
       link.textContent = incident.title; // textContent keeps odd characters from running as HTML
       const info = document.createElement("div");
-      info.append(link, document.createElement("br"), `${incident.stage} - ${incident.confirmed_label}`);
+      info.append(link, document.createElement("br"), `${incident.stage.replaceAll("_", " ")} - ${incident.confirmed_label}`);
       marker.bindPopup(info);
     }
     if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 12 });

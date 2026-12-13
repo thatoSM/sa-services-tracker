@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.incidents import confidence_label
+from app.incidents import SOURCES, confidence_label
 from app.models import Area, Incident, IncidentUpdate, Report, Service, User
 from app.stages import Stage
 
@@ -99,7 +99,7 @@ def _row_to_dict(row) -> dict:
 
 def list_incidents(
     session: Session,
-    include_resolved: bool = False,
+    include_restored: bool = False,
     *,
     category: str | None = None,
     area_id: int | None = None,
@@ -128,8 +128,8 @@ def list_incidents(
     )
     if stage is not None:
         query = query.where(Incident.stage == int(stage))
-    elif not include_resolved:
-        query = query.where(Incident.stage != int(Stage.RESOLVED))
+    elif not include_restored:
+        query = query.where(Incident.stage != int(Stage.RESTORED))
     if category:
         query = query.where(Service.category == category)
     if area_id is not None:
@@ -228,9 +228,20 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
         .where(IncidentUpdate.incident_id == incident_id)
         .order_by(IncidentUpdate.created_at, IncidentUpdate.id)
     )
+    detail["reference_numbers"] = sorted(
+        {
+            n
+            for n in session.scalars(
+                select(IncidentUpdate.utility_reference_number).where(
+                    IncidentUpdate.incident_id == incident_id,
+                    IncidentUpdate.utility_reference_number.is_not(None),
+                )
+            )
+        }
+    )
     detail["restoration_estimate"] = (
         None
-        if detail["stage"] == "resolved"
+        if detail["stage"] == "restored"
         else restoration_estimate(
             session, session.get(Service, session.get(Incident, incident_id).service_id)
         )
@@ -240,6 +251,9 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
             "from_stage": Stage(u.from_stage).name.lower(),
             "to_stage": Stage(u.to_stage).name.lower(),
             "note": u.note,
+            "utility_reference_number": u.utility_reference_number,
+            "source": u.source,
+            "source_label": SOURCES.get(u.source),
             "at": u.created_at.isoformat(),
             "by": ROLE_LABELS.get(role, "an account"),
         }

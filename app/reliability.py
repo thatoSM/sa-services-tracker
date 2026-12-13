@@ -1,6 +1,6 @@
 """How reliable each suburb's services have been, from the incidents on record.
 
-Only incidents that someone has confirmed count. An incident that is only "reported"
+Only incidents that someone has logged (moved past "reported") count. An incident that is only "reported"
 could be a single fake report, and it must not be able to hurt a suburb's record.
 """
 
@@ -40,7 +40,7 @@ def area_record(
         .join(Service, Service.id == Incident.service_id)
         .where(
             INCIDENT_AREA == area.id,
-            Incident.stage >= int(Stage.CONFIRMED),
+            Incident.stage >= int(Stage.LOGGED),
             Incident.started_at < now,
             (Incident.ended_at.is_(None)) | (Incident.ended_at > window_start),
         )

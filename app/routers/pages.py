@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import queries
 from app.auth import current_user, require_user
-from app.incidents import advance_stage
+from app.incidents import SOURCES, advance_stage
 from app.models import IncidentUpdate, User
 from app.stages import Stage, StageError
 from app.web import get_db, templates
@@ -18,7 +18,7 @@ def incident_context(
 ) -> dict:
     """What the incident page needs, including which stage buttons this person may press."""
     next_stages = []
-    if user is not None and incident["stage_number"] < int(Stage.RESOLVED):
+    if user is not None and incident["stage_number"] < int(Stage.RESTORED):
         already = db.scalar(
             select(IncidentUpdate.id).where(
                 IncidentUpdate.incident_id == incident["id"], IncidentUpdate.user_id == user.id
@@ -30,7 +30,13 @@ def incident_context(
                 for s in Stage
                 if int(s) > incident["stage_number"]
             ]
-    return {"incident": incident, "user": user, "next_stages": next_stages, "error": error}
+    return {
+        "incident": incident,
+        "user": user,
+        "next_stages": next_stages,
+        "sources": SOURCES,
+        "error": error,
+    }
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -73,6 +79,8 @@ def move_stage(
     incident_id: int,
     stage: int = Form(...),
     note: str = Form(""),
+    utility_reference_number: str = Form(""),
+    source: str = Form("own_observation"),
     db: Session = Depends(get_db),
     user: User = Depends(require_user),
 ):
@@ -81,7 +89,17 @@ def move_stage(
         raise HTTPException(status_code=404, detail="Incident not found")
     error = None
     try:
-        advance_stage(db, incident_id, user.id, Stage(stage), note.strip() or None)
+        if source == "statuspage":
+            raise StageError("Only the automatic status check can use that source.")
+        advance_stage(
+            db,
+            incident_id,
+            user.id,
+            Stage(stage),
+            note.strip() or None,
+            utility_reference_number=utility_reference_number,
+            source=source,
+        )
     except StageError as problem:
         error = str(problem)
     except ValueError:

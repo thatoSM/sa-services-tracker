@@ -8,9 +8,10 @@ footer { max-width: 52rem; margin: 0 auto; padding: 1rem; color: #555; font-size
 .incidents li { padding: 0.5rem 0; border-bottom: 1px solid #eee; }
 .stage { padding: 0 0.4rem; border-radius: 0.25rem; color: #fff; background: #777; font-size: 0.85rem; }
 .stage-reported { background: #b26a00; }
-.stage-confirmed { background: #b3261e; }
-.stage-fixing { background: #1a6fb3; }
-.stage-resolved { background: #2e7d32; }
+.stage-logged { background: #8e24aa; }
+.stage-fault_finding { background: #b3261e; }
+.stage-technicians_fixing { background: #1a6fb3; }
+.stage-restored { background: #2e7d32; }
 header form.inline { margin: 0; color: #fff; }
 .error { color: #b3261e; }
 form label { display: block; margin-bottom: 0.5rem; }

@@ -96,7 +96,7 @@ def test_different_services_never_share_an_incident(session, world):
 
 def test_a_restored_incident_is_not_reopened(session, world):
     first = report(session, "alice", world["power"], SANDTON, 0)
-    session.get(Incident, first.incident_id).stage = int(Stage.RESOLVED)
+    session.get(Incident, first.incident_id).stage = int(Stage.RESTORED)
     session.commit()
     second = report(session, "bob", world["power"], SANDTON_NEARBY, 30)
     assert second.incident_id != first.incident_id
