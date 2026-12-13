@@ -90,5 +90,32 @@ Run `python scripts/benchmark.py` to measure the site. It needs a PostGIS databa
 on every pull request and shows the table in the job summary.
 
 <!-- benchmark:start -->
-_Not measured yet._
+Measured by `scripts/benchmark.py` on a GitHub Actions runner, Python 3.13.18, 4 CPUs, on 2026-12-13, with 3000 made-up incidents, 1000 reports and 30 areas in PostGIS. Latency is the app answering in-process with the real database and real pages, 200 requests per page, no network, so real visitors will see more. Re-run it to refresh these numbers.
+
+| What | p50 | p95 |
+|---|---|---|
+| `GET /api/incidents?limit=50` | 8.7 ms | 9.2 ms |
+| `GET /api/incidents/1` | 6.7 ms | 7.4 ms |
+| `GET /api/services` | 4.3 ms | 4.7 ms |
+| `GET /api/areas` | 51.6 ms | 55.8 ms |
+| `GET /api/municipalities` | 18.9 ms | 54.1 ms |
+| `GET /api/reports?limit=50` | 4.8 ms | 5.1 ms |
+| `GET /` | 11.4 ms | 12.4 ms |
+| `GET /lite` | 10.8 ms | 11.7 ms |
+| `GET /areas` | 38.6 ms | 42.7 ms |
+| `GET /municipalities` | 19.4 ms | 59.3 ms |
+| `GET /incidents/1` | 7.0 ms | 7.7 ms |
+
+| What | Value |
+|---|---|
+| Tests | 159 passing |
+| Line coverage of `app/` | 86.5% |
+| Test suite time (with coverage) | 8.8 s |
+| `/lite` page size | 20848 bytes |
+| `/` page size (HTML only) | 37618 bytes |
+| Leaflet js + css (self-hosted) | 162358 bytes |
+
+Not measured by this script, so still blank: Docker image size and monthly AWS cost (the Terraform has never been applied).
+
+These numbers were copied from the `benchmark` job of this pull request's CI run (job 151090496805), not measured on a personal computer.
 <!-- benchmark:end -->
