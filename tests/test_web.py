@@ -1,27 +1,9 @@
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy.orm import sessionmaker
 
 from app.geo import point
 from app.incidents import advance_stage
-from app.main import app
 from app.models import Area, Incident, Service
 from app.stages import Stage
-from app.web import get_db
-
-
-@pytest.fixture
-def client(session):
-    """A test browser that uses the same fresh database as the session fixture."""
-    factory = sessionmaker(bind=session.get_bind())
-
-    def override():
-        with factory() as db:
-            yield db
-
-    app.dependency_overrides[get_db] = override
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 @pytest.fixture

@@ -1,12 +1,15 @@
 import os
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 import app.config  # noqa: F401  (loads .env so TEST_DATABASE_URL can live there)
 from app import models
 from app.db import Base
+from app.main import app
+from app.web import get_db
 
 
 @pytest.fixture(scope="session")
@@ -56,3 +59,17 @@ def incident(session):
     session.add(new_incident)
     session.commit()
     return new_incident
+
+
+@pytest.fixture
+def client(session):
+    """A test browser that uses the same fresh database as the session fixture."""
+    factory = sessionmaker(bind=session.get_bind())
+
+    def override():
+        with factory() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = override
+    yield TestClient(app)
+    app.dependency_overrides.clear()

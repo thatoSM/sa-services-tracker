@@ -84,8 +84,34 @@ class Report(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
     description: Mapped[str] = mapped_column(String(500))
-    location = mapped_column(Geometry("POINT", srid=4326))  # where the outage was reported
+    location = mapped_column(Geometry("POINT", srid=4326), nullable=False)  # where the outage was reported
     reporter_hash: Mapped[str] = mapped_column(String(64))  # hashed IP, for spam limits
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
     service: Mapped["Service"] = relationship(back_populates="reports")
+
+
+class User(Base):
+    """An account. It counts as verified once the owner has used a sign-in link we emailed."""
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    role: Mapped[str] = mapped_column(String(20), default="resident")  # resident, municipality, system
+    verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+
+class MagicLink(Base):
+    """A one-time sign-in link. Only a hash of the secret is stored."""
+
+    __tablename__ = "magic_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None] = mapped_column(default=None)

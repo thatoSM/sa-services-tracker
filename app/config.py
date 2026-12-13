@@ -1,4 +1,5 @@
 import os
+import secrets
 
 from dotenv import load_dotenv
 
@@ -8,3 +9,15 @@ ESP_TOKEN = os.getenv("ESP_TOKEN")
 DATABASE_URL = os.getenv(
     "DATABASE_URL", "postgresql+psycopg://tracker:tracker_local_only@localhost:5432/tracker"
 )
+
+# Used to sign sign-in cookies and to hash IP addresses. Set it in .env. If it is missing we make a
+# random one for this run only, so everyone is signed out when the app restarts.
+SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
+
+# Sign-in emails. With no SMTP_HOST the link is printed in the app's console instead.
+SMTP_HOST = os.getenv("SMTP_HOST")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
+MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@localhost")

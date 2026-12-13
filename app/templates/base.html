@@ -11,6 +11,13 @@
   <header>
     <a href="/">SA Services Status Tracker</a>
     <a href="/lite">Low-data version</a>
+    {% if user %}
+    <form method="post" action="/auth/signout" class="inline">
+      <span>{{ user.email }}</span> <button type="submit">Sign out</button>
+    </form>
+    {% else %}
+    <a href="/signin">Sign in</a>
+    {% endif %}
   </header>
   <main>{% block content %}{% endblock %}</main>
   <footer>
