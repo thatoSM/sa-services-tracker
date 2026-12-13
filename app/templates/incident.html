@@ -5,8 +5,13 @@
   <h1>{{ incident.title }}</h1>
   <p>{{ incident.service }} ({{ incident.category }}) &middot;
     <span class="stage stage-{{ incident.stage }}">{{ incident.stage|pretty }}</span> &middot;
-    {{ incident.confirmed_label }}</p>
+    {{ incident.confirmed_label }}{% if incident.confidence_level %} &middot; confidence {{ incident.confidence_level }}{% endif %}</p>
   <p>Started {{ incident.started_at }}{% if incident.ended_at %}, ended {{ incident.ended_at }}{% endif %}</p>
+  {% if incident.confidence_level %}
+  <p>Confidence is {{ incident.confidence_level }}. People who have been verified for longer, or whose past
+    reports were backed by others, count for more than brand-new accounts. "Confirmed by N people" is
+    always a plain head count.</p>
+  {% endif %}
   {% if incident.restoration_estimate %}
   <p>Typical time to fix: about {{ incident.restoration_estimate.text }}
     (the median of {{ incident.restoration_estimate.sample_size }} past incidents of
