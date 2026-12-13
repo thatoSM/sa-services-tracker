@@ -8,11 +8,27 @@
     {{ incident.confirmed_label }}</p>
   <p>Started {{ incident.started_at }}{% if incident.ended_at %}, ended {{ incident.ended_at }}{% endif %}</p>
   <p>{{ incident.report_count }} report{{ '' if incident.report_count == 1 else 's' }} from the public</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if next_stages %}
+  <h2>Update this incident</h2>
+  <p>Each account can update an incident once, so please only update what you can see yourself.</p>
+  <form method="post" action="/incidents/{{ incident.id }}/stage">
+    <label>New stage
+      <select name="stage">
+        {% for s in next_stages %}<option value="{{ s.number }}">{{ s.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Note (optional) <input type="text" name="note" maxlength="500"></label>
+    <button type="submit">Update</button>
+  </form>
+  {% elif not user and incident.stage != "resolved" %}
+  <p><a href="/signin">Sign in</a> to update this incident.</p>
+  {% endif %}
   <h2>History</h2>
   {% if incident.history %}
   <ol>
     {% for h in incident.history %}
-    <li>{{ h.at }}: {{ h.from_stage }} &rarr; {{ h.to_stage }}{% if h.note %} - {{ h.note }}{% endif %}</li>
+    <li>{{ h.at }}: {{ h.from_stage }} &rarr; {{ h.to_stage }} by {{ h.by }}{% if h.note %} - {{ h.note }}{% endif %}</li>
     {% endfor %}
   </ol>
   {% else %}
