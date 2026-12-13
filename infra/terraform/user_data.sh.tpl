@@ -20,30 +20,62 @@ get_param() {
     --query Parameter.Value --output text
 }
 
-DB_PASSWORD="$(get_param /sa-tracker/db_password)"
-# The ESP token is added by hand. If it is missing the site still starts without it.
-ESP_TOKEN="$(get_param /sa-tracker/esp_token 2>/dev/null || true)"
+# Optional settings. Each one is added by you by hand (see DEPLOY.md). A missing one is just empty.
+opt_param() { get_param "$1" 2>/dev/null || true; }
+
+NEON_URL="$(opt_param /sa-tracker/database_url)"
+NEON_DIRECT_URL="$(opt_param /sa-tracker/migration_database_url)"
+ESP_TOKEN="$(opt_param /sa-tracker/esp_token)"
+BREVO_API_KEY="$(opt_param /sa-tracker/brevo_api_key)"
+MAIL_FROM="$(opt_param /sa-tracker/mail_from)"
+BASE_URL="$(opt_param /sa-tracker/base_url)"
+SECRET_KEY="$(get_param /sa-tracker/secret_key)"
+
+if [ -z "$BASE_URL" ]; then
+  # Fall back to the server's own public address (IMDSv2 needs a token first).
+  IMDS_TOKEN="$(curl -s -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')"
+  BASE_URL="http://$(curl -s -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)"
+fi
 
 docker network inspect tracker >/dev/null 2>&1 || docker network create tracker
-
 docker rm -f db app >/dev/null 2>&1 || true
 
-docker run -d --name db --network tracker --restart unless-stopped \
-  -e POSTGRES_USER=tracker -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=tracker \
-  -v /var/lib/sa-tracker-pg:/var/lib/postgresql/data \
-  postgis/postgis:16-3.4
-
-until docker exec db pg_isready -U tracker -d tracker >/dev/null 2>&1; do sleep 2; done
+if [ -n "$NEON_URL" ]; then
+  # A hosted database (Neon) is set, so there is no database container on this server.
+  DATABASE_URL="$NEON_URL"
+  MIGRATION_DATABASE_URL="$NEON_DIRECT_URL"
+else
+  DB_PASSWORD="$(get_param /sa-tracker/db_password)"
+  docker run -d --name db --network tracker --restart unless-stopped \
+    -e POSTGRES_USER=tracker -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=tracker \
+    -v /var/lib/sa-tracker-pg:/var/lib/postgresql/data \
+    postgis/postgis:16-3.4
+  until docker exec db pg_isready -U tracker -d tracker >/dev/null 2>&1; do sleep 2; done
+  DATABASE_URL="postgresql+psycopg://tracker:$DB_PASSWORD@db:5432/tracker"
+  MIGRATION_DATABASE_URL=""
+fi
 
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
 docker pull "$IMAGE"
 
-DATABASE_URL="postgresql+psycopg://tracker:$DB_PASSWORD@db:5432/tracker"
+# The values go into an env file that only root can read, not onto the command line.
+ENV_FILE=/opt/sa-tracker/app.env
+umask 077
+# Only non-empty values are written, so an empty setting never overrides the app's own default.
+: > "$ENV_FILE"
+add_env() { if [ -n "$2" ]; then echo "$1=$2" >> "$ENV_FILE"; fi; }
+add_env DATABASE_URL "$DATABASE_URL"
+add_env MIGRATION_DATABASE_URL "$MIGRATION_DATABASE_URL"
+add_env ESP_TOKEN "$ESP_TOKEN"
+add_env BREVO_API_KEY "$BREVO_API_KEY"
+add_env MAIL_FROM "$MAIL_FROM"
+add_env BASE_URL "$BASE_URL"
+add_env SECRET_KEY "$SECRET_KEY"
 
-docker run --rm --network tracker -e DATABASE_URL="$DATABASE_URL" "$IMAGE" alembic upgrade head
+docker run --rm --network tracker --env-file "$ENV_FILE" "$IMAGE" alembic upgrade head
 
 docker run -d --name app --network tracker --restart unless-stopped -p 80:8000 \
-  -e DATABASE_URL="$DATABASE_URL" -e ESP_TOKEN="$ESP_TOKEN" "$IMAGE"
+  --env-file "$ENV_FILE" "$IMAGE"
 SCRIPT
 chmod 700 /opt/sa-tracker/start.sh
 
