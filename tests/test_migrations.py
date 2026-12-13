@@ -50,3 +50,19 @@ def test_downgrade_brings_back_plain_columns(clean_db, monkeypatch):
     columns = {c["name"] for c in inspect(clean_db).get_columns("reports")}
     assert {"latitude", "longitude"} <= columns
     assert "location" not in columns
+
+
+def test_models_and_migrations_agree(clean_db, monkeypatch):
+    """If this fails, a model changed without a new migration (or the other way round)."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    from app.db import Base
+
+    upgrade(clean_db, monkeypatch, "head")
+    with clean_db.connect() as connection:
+        context = MigrationContext.configure(
+            connection,
+            opts={"include_object": lambda obj, name, type_, *_: name != "spatial_ref_sys"},
+        )
+        assert compare_metadata(context, Base.metadata) == []

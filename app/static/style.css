@@ -11,3 +11,6 @@ footer { max-width: 52rem; margin: 0 auto; padding: 1rem; color: #555; font-size
 .stage-confirmed { background: #b3261e; }
 .stage-fixing { background: #1a6fb3; }
 .stage-resolved { background: #2e7d32; }
+header form.inline { margin: 0; color: #fff; }
+.error { color: #b3261e; }
+form label { display: block; margin-bottom: 0.5rem; }
