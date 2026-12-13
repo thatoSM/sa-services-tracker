@@ -112,6 +112,8 @@ python -m app.admin set-municipality "Sandton" "City of Johannesburg"
 
 ## Deploying
 
+The full first-timer guide (Neon, ESP token, email key, AWS, costs, tear down) is in [`DEPLOY.md`](DEPLOY.md). None of it has been run end to end yet.
+
 The Terraform code in `infra/terraform` describes a small AWS server. It has never been applied
 by the people who wrote it. Read `infra/README.md` before you run anything.
 

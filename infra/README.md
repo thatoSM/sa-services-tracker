@@ -1,5 +1,8 @@
 # Deploying to AWS with Terraform
 
+> The step-by-step guide for a first-timer, including Neon, the ESP token and the email key, is
+> [`DEPLOY.md`](../DEPLOY.md) in the project root. Use that one.
+
 **Status: written but never applied.** Nothing here has created a real server yet. Read it all
 before you run a command, because `terraform apply` creates things that cost money.
 
