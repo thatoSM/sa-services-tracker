@@ -1,5 +1,7 @@
 """Read-only questions the website asks the database."""
 
+from datetime import datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -75,6 +77,8 @@ def _row_to_dict(row) -> dict:
     return {
         "id": incident.id,
         "title": incident.title,
+        "service_id": service.id,
+        "area_id": service.area_id,
         "service": service.name,
         "category": service.category,
         "stage": Stage(incident.stage).name.lower(),
@@ -88,7 +92,18 @@ def _row_to_dict(row) -> dict:
     }
 
 
-def list_incidents(session: Session, include_resolved: bool = False) -> list[dict]:
+def list_incidents(
+    session: Session,
+    include_resolved: bool = False,
+    *,
+    category: str | None = None,
+    area_id: int | None = None,
+    service_id: int | None = None,
+    stage: Stage | None = None,
+    since: datetime | None = None,
+    limit: int = 200,
+    offset: int = 0,
+) -> list[dict]:
     """Return incidents, newest first. Latitude and longitude are None without an area."""
     people = _people_count()
     query = (
@@ -103,10 +118,77 @@ def list_incidents(session: Session, include_resolved: bool = False) -> list[dic
         .outerjoin(Area, Service.area_id == Area.id)
         .outerjoin(people, people.c.incident_id == Incident.id)
         .order_by(Incident.started_at.desc(), Incident.id.desc())
+        .limit(limit)
+        .offset(offset)
     )
-    if not include_resolved:
+    if stage is not None:
+        query = query.where(Incident.stage == int(stage))
+    elif not include_resolved:
         query = query.where(Incident.stage != int(Stage.RESOLVED))
+    if category:
+        query = query.where(Service.category == category)
+    if area_id is not None:
+        query = query.where(Service.area_id == area_id)
+    if service_id is not None:
+        query = query.where(Service.id == service_id)
+    if since is not None:
+        query = query.where(Incident.started_at >= since)
     return [_row_to_dict(row) for row in session.execute(query)]
+
+
+def list_services(session: Session) -> list[dict]:
+    rows = session.execute(
+        select(Service, Area.name)
+        .outerjoin(Area, Service.area_id == Area.id)
+        .order_by(Service.name)
+    )
+    return [
+        {
+            "id": service.id,
+            "name": service.name,
+            "category": service.category,
+            "source": service.source,
+            "area_id": service.area_id,
+            "area": area_name,
+        }
+        for service, area_name in rows
+    ]
+
+
+def list_reports(
+    session: Session,
+    *,
+    service_id: int | None = None,
+    incident_id: int | None = None,
+    since: datetime | None = None,
+    limit: int = 200,
+    offset: int = 0,
+) -> list[dict]:
+    """Public reports. Who sent them is never included, only what and where."""
+    query = (
+        select(Report, func.ST_Y(Report.location), func.ST_X(Report.location))
+        .order_by(Report.created_at.desc(), Report.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    if service_id is not None:
+        query = query.where(Report.service_id == service_id)
+    if incident_id is not None:
+        query = query.where(Report.incident_id == incident_id)
+    if since is not None:
+        query = query.where(Report.created_at >= since)
+    return [
+        {
+            "id": report.id,
+            "service_id": report.service_id,
+            "incident_id": report.incident_id,
+            "description": report.description,
+            "latitude": latitude,
+            "longitude": longitude,
+            "created_at": report.created_at.isoformat(),
+        }
+        for report, latitude, longitude in session.execute(query)
+    ]
 
 
 def get_incident(session: Session, incident_id: int) -> dict | None:
