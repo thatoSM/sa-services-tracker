@@ -15,7 +15,8 @@ DATABASE_URL = os.getenv(
 SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
 
-# Sign-in emails. With no SMTP_HOST the link is printed in the app's console instead.
+# Sign-in emails. BREVO_API_KEY (Brevo web API) wins, then SMTP_HOST. With neither the link is printed in the app's console instead.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 SMTP_HOST = os.getenv("SMTP_HOST")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER")
