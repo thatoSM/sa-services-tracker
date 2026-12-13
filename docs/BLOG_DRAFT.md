@@ -18,14 +18,16 @@ I picked four differences. I am not claiming no one else has them. These are the
 
 ### 1. Reports grouped into incidents, with confidence from different people
 
-When someone reports a problem, the report joins the open incident for that service, or starts one. An incident does not become "confirmed" because someone wrote a nice sentence. The number on the page is the count of distinct verified accounts that moved the incident forward, shown as "confirmed by N people". A verified account is one whose owner used a sign-in link we emailed. There are no passwords. The page never says "official".
+When someone reports a problem, it is grouped with other reports by service, suburb and time. The grouping uses PostGIS `ST_ClusterDBSCAN`: reports of one service within about 2 km of each other, with no gap longer than 6 hours, join one open incident, and a restored incident is never reopened. An incident does not become "confirmed" because someone wrote a nice sentence. The number on the page is the count of distinct verified accounts that moved the incident forward, shown as "confirmed by N people". A verified account is one whose owner used a sign-in link we emailed. There are no passwords. The page never says "official".
+
+Next to that count the page shows a low, medium or high confidence level. Each verified person gets a weight: 0.2 for a new account, rising to 1.0 as the account gets older (full at 30 days) and as reports they made are later backed by others (full at 5). Ten brand-new accounts add up to 2.0, which is below the "high" line of 3.5, so a swarm of fresh accounts cannot look like a crowd. The words "confirmed by N people" stay a plain head count.
 
 Two rules sit behind that number, and both are enforced in the database or in one function, not just in the page:
 
 - One account can update an incident once. The database has a unique pair on incident and account, so even code that forgets to check cannot add a second update from the same account.
 - Automatic checks are not people. When the poller reads a company's status page, it records that under a system account, and system accounts never count in "confirmed by N people".
 
-What is not done: the grouping is by service only. Two reports of the same outage in different parts of a city, or one service with two unrelated faults, still land in one incident. Grouping by place and time is planned, not built.
+What is not done: the 2 km and 6 hour limits are my guesses, and I have not tuned them on real reports. Outages that really are bigger than 2 km will split into more than one incident.
 
 ### 2. An estimate of when it will be fixed, from past outages
 
@@ -37,12 +39,12 @@ What is not done: this is a median and nothing smarter. A model that learns from
 
 I wanted something like the step-by-step repair updates a utility's own bot gives you (as I understand them: logged, fault finding, technicians fixing, restored), but kept by the public, so that one person's update helps the whole street.
 
-What is built: an incident moves through four stages, reported, confirmed, fixing and resolved, only forward, and only by a signed-in verified person. The history shows each step, who kind of account made it (resident, municipality or automatic check) and a note. Municipality accounts can be marked by an admin.
+What is built: an incident moves through five stages, reported, logged, fault finding, technicians fixing and restored, only forward, and only by a signed-in verified person. Each update can carry the utility's own reference number and say how the person knows (saw it themselves, a message from the utility, the utility's website). The history shows each step, what kind of account made it (resident, municipality or automatic check), the reference number and a note. Each incident page also has a "Has it been logged?" panel that lists the reference numbers people entered and gives steps for reporting the fault, with a tap-to-call link for the Eskom contact centre on electricity incidents. Municipality accounts can be marked by an admin.
 
 What is not built, and I do not want to pretend it is:
 
-- The stage names are mine, not a utility's.
-- You cannot enter a utility's reference number yet.
+- The stage names are my reading of how a utility's updates go, not a copy of any utility's system, and nothing checks a reference number with the utility.
+- I have not put in municipality phone numbers, because I have not checked any. The list is empty until I do.
 - An incident belongs to a service, which may sit in a suburb, and not to a street, so "one log serves the whole street" is the aim, not something I have shown.
 
 ### 4. A public record, an open API and a light page
@@ -60,18 +62,19 @@ I will only say what I measured. In the CI benchmark (3000 made-up incidents, a 
 
 ## How `advance_stage` works
 
-An incident has four stages: reported, confirmed, fixing, resolved. The rule I wanted is that the stage only ever moves forward, and that the history of how it moved can never disagree with the stage.
+An incident has five stages: reported, logged, fault finding, technicians fixing, restored. The rule I wanted is that the stage only ever moves forward, and that the history of how it moved can never disagree with the stage.
 
 So there is exactly one function that changes a stage, `advance_stage()`. In one database transaction it:
 
 1. checks that the account exists and is verified,
 2. checks that the new stage is later than the current one,
 3. checks the note is not too long and the account has not updated too many incidents this hour,
-4. changes the incident and adds an `IncidentUpdate` row recording who moved it from which stage to which.
+4. checks the optional utility reference number looks like a reference number and that the source is one of the allowed ones,
+5. changes the incident and adds an `IncidentUpdate` row recording who moved it from which stage to which, with the reference number and source.
 
-If any step fails, nothing is saved. If it reaches resolved, it also records when the incident ended, which the restoration estimate and the reliability record both depend on. The website's buttons call this function, and so does the poller. Nothing else is allowed to write a stage.
+If any step fails, nothing is saved. If it reaches restored, it also records when the incident ended, which the restoration estimate and the reliability record both depend on. The website's buttons call this function, and so does the poller. Nothing else is allowed to write a stage.
 
-A stage may skip ahead, for example from reported straight to fixing, because a crew can be working on something no one confirmed. It can never go back.
+A stage may skip ahead, for example from reported straight to technicians fixing, because a crew can be working on something no one confirmed. It can never go back.
 
 ## How confidence resists fake reports
 
@@ -79,21 +82,21 @@ I assumed someone will try to fake an outage, and I wanted the cheap attacks to 
 
 - Making many accounts is limited by email verification, and by limits on how many sign-in links one email or one IP address can ask for in an hour.
 - Reporting is limited per account (5 an hour, 20 a day), per IP address (10 an hour), and to one report per account per service every 30 minutes. IP addresses are stored hashed. Reports must fall inside a box around South Africa.
-- A report alone does not raise confidence. Only a verified account moving the stage does, once.
+- A report alone does not raise confidence. Only a verified account moving the stage does, once, and a new account counts for less than an older one with a record of reports others backed up.
 - Unconfirmed incidents are left out of the reliability record and the scorecard.
 
 These are speed bumps, not a wall. A determined person with many real email addresses can still create many accounts. I would rather say that than pretend otherwise.
 
 ## What I measured
 
-On a GitHub Actions runner, in-process with the real database, 200 requests per page, p95 is under 13 ms for the incident pages and the home page, about 56 ms for `/api/areas`, and about 59 ms for `/municipalities`. That excludes network time, so real visitors will wait longer. The test suite has 159 passing tests and 86.5% line coverage of the `app/` folder. These come from one run, on one kind of machine, with made-up data. I have not run this with real users.
+On a GitHub Actions runner, in-process with the real database, 200 requests per page, p95 is under 13 ms for the incident pages and the home page, about 56 ms for `/api/areas`, and about 59 ms for `/municipalities`. That excludes network time, so real visitors will wait longer. The test suite had 159 passing tests and 86.5% line coverage of the `app/` folder when that benchmark ran; the suite has grown since, so those two numbers are out of date until the benchmark runs again. These come from one run, on one kind of machine, with made-up data. I have not run this with real users.
 
 ## What is not done
 
 I want this section to be honest, because it is the part people skip.
 
 - The AWS Terraform has been written and checked with `terraform validate` in CI, but never applied. I have not run the site on AWS. There is no https and no database backup in that design.
-- Grouping reports by place and time, utility reference numbers, street-level incidents and any machine-learning estimate are all planned, not built.
+- Street-level incidents, checking reference numbers with the utility, checked municipality phone numbers and any machine-learning estimate are all planned, not built.
 - The EskomSePush client is still a stub, and the Neon database is not connected. Tests run on a PostGIS container.
 - Sign-in emails need SMTP settings. Without them the link prints in the console, which is fine for me and useless for anyone else.
 - The Docker image size and the monthly AWS cost are still blank in the README because I have not measured them.
@@ -101,8 +104,8 @@ I want this section to be honest, because it is the part people skip.
 ## What I would do next
 
 1. Speed up `/api/areas`. It is the slowest endpoint because it works out each area's record one at a time. One grouped query should fix it.
-2. Group reports by place and time, add utility reference numbers to updates, and name the stages after a utility's own steps.
-3. Make resolving harder. Right now one verified account can move an incident to resolved. I would require a municipality account, or several people, before an incident can be marked resolved.
+2. Tune the 2 km and 6 hour clustering limits and the trust weights on real reports, and fill in checked municipality phone numbers.
+3. Make resolving harder. Right now one verified account can move an incident to restored. I would require a municipality account, or several people, before an incident can be marked restored.
 4. Handle the proxy problem. The per-IP limits use the address the app sees. Behind a load balancer that would be the balancer's address, and everyone would share one limit. I would read the forwarded address, and only from a proxy I trust.
 5. Page the lite page and bound its size.
 6. Put it on AWS for real, with https and backups, and measure the cost for a month before I write a number down.

@@ -12,10 +12,14 @@ from the public.
 Each of the four ideas below says what the code does today and what is still planned.
 
 1. **Reports grouped into incidents, with confidence from distinct verified people.**
-   Done: a report joins the open incident for the same service, or starts one. The number
-   on the page, "confirmed by N people", counts distinct verified accounts that moved the
-   incident forward. It never says "official". Not done: reports are grouped by service,
-   not by how close they are in place and time.
+   Done: reports are grouped with PostGIS `ST_ClusterDBSCAN` by service, area (suburb) and
+   time: reports of one service that are within about 2 km of each other and no more than 6
+   hours apart join one incident, and a restored incident is never reopened. The number on
+   the page, "confirmed by N people", counts distinct verified accounts that moved the
+   incident forward. Next to it the page shows a low, medium or high confidence level that
+   weighs each person by how long their account has been verified and how many of their past
+   reports others later backed up. Ten brand-new accounts cannot reach "high". It never says
+   "official". Not done: the 2 km and 6 hour limits are my guesses, not tuned on real data.
 2. **An estimated time to fix, from past outages.**
    Done: the median time past incidents of the same service (or category) took to resolve,
    shown only when there are at least 3 to learn from. Planned: a machine-learning model
@@ -25,8 +29,11 @@ Each of the four ideas below says what the code does today and what is still pla
    logged, fault finding, technicians fixing, restored) with `advance_stage()`. Each update can
    carry the utility's own reference number and say how the person knows (saw it, a message
    from the utility, the utility's website). The incident page lists the reference numbers
-   people have entered so neighbours can quote them. Not done: incidents are tied to a
-   suburb, not a street, and nothing checks a reference number with the utility.
+   people have entered so neighbours can quote them. A "Has it been logged?" panel on each
+   incident says whether anyone has logged it and how to report it, with a tap-to-call link
+   for the Eskom contact centre on electricity incidents. Not done: incidents are tied to a
+   suburb, not a street, nothing checks a reference number with the utility, and I have
+   not filled in municipality phone numbers because I have not checked them.
 4. **A public record, with a free open API and a low-data page.**
    Done: reliability per suburb, a response scorecard per municipality, an open read API
    with no key, and a plain `/lite` page with no scripts. Note: the lite page lists every
@@ -44,7 +51,7 @@ OpenStreetMap, Docker, GitHub Actions and Terraform (AWS).
   adds an `IncidentUpdate` row in one transaction.
 - **One update per account per incident.** The database enforces a unique
   `(incident_id, user_id)` pair on `IncidentUpdate`.
-- **Confidence is the number of distinct accounts** that updated an incident.
+- **"Confirmed by N people" is the number of distinct verified accounts** that updated an incident. The confidence level (low, medium, high) adds trust weights from `app/trust.py`.
 - **Secrets stay in a local `.env` file** that git ignores. `tests/test_repo_hygiene.py` checks it.
 
 - **Sign-in is by emailed link.** There are no passwords. An account is verified after it uses a link once.
@@ -133,7 +140,7 @@ Measured by `scripts/benchmark.py` on a GitHub Actions runner, Python 3.13.18, 4
 
 | What | Value |
 |---|---|
-| Tests | 159 passing |
+| Tests | 159 passing (when measured; the suite has grown since) |
 | Line coverage of `app/` | 86.5% |
 | Test suite time (with coverage) | 8.8 s |
 | `/lite` page size | 20848 bytes |
