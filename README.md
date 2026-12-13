@@ -122,33 +122,32 @@ Run `python scripts/benchmark.py` to measure the site. It needs a PostGIS databa
 on every pull request and shows the table in the job summary.
 
 <!-- benchmark:start -->
-(refresh in progress)
 Measured by `scripts/benchmark.py` on a GitHub Actions runner, Python 3.13.18, 4 CPUs, on 2026-12-13, with 3000 made-up incidents, 1000 reports and 30 areas in PostGIS. Latency is the app answering in-process with the real database and real pages, 200 requests per page, no network, so real visitors will see more. Re-run it to refresh these numbers.
 
 | What | p50 | p95 |
 |---|---|---|
-| `GET /api/incidents?limit=50` | 8.7 ms | 9.2 ms |
-| `GET /api/incidents/1` | 6.7 ms | 7.4 ms |
-| `GET /api/services` | 4.3 ms | 4.7 ms |
-| `GET /api/areas` | 51.6 ms | 55.8 ms |
-| `GET /api/municipalities` | 18.9 ms | 54.1 ms |
-| `GET /api/reports?limit=50` | 4.8 ms | 5.1 ms |
-| `GET /` | 11.4 ms | 12.4 ms |
-| `GET /lite` | 10.8 ms | 11.7 ms |
-| `GET /areas` | 38.6 ms | 42.7 ms |
-| `GET /municipalities` | 19.4 ms | 59.3 ms |
-| `GET /incidents/1` | 7.0 ms | 7.7 ms |
+| `GET /api/incidents?limit=50` | 23.8 ms | 28.9 ms |
+| `GET /api/incidents/1` | 13.6 ms | 16.0 ms |
+| `GET /api/services` | 6.3 ms | 7.0 ms |
+| `GET /api/areas` | 65.3 ms | 68.2 ms |
+| `GET /api/municipalities` | 29.6 ms | 77.3 ms |
+| `GET /api/reports?limit=50` | 6.6 ms | 7.1 ms |
+| `GET /` | 31.1 ms | 33.3 ms |
+| `GET /lite` | 29.7 ms | 32.3 ms |
+| `GET /areas` | 65.5 ms | 67.5 ms |
+| `GET /municipalities` | 30.0 ms | 79.4 ms |
+| `GET /incidents/1` | 14.2 ms | 16.0 ms |
 
 | What | Value |
 |---|---|
-| Tests | 159 passing (when measured; the suite has grown since) |
-| Line coverage of `app/` | 86.5% |
-| Test suite time (with coverage) | 8.8 s |
-| `/lite` page size | 20848 bytes |
-| `/` page size (HTML only) | 37618 bytes |
+| Tests | 211 passing |
+| Line coverage of `app/` | 88.4% |
+| Test suite time (with coverage) | 16.9 s |
+| `/lite` page size | 21720 bytes |
+| `/` page size (HTML only) | 43073 bytes |
 | Leaflet js + css (self-hosted) | 162358 bytes |
 
 Not measured by this script, so still blank: Docker image size and monthly AWS cost (the Terraform has never been applied).
 
-These numbers were copied from the `benchmark` job of this pull request's CI run (job 151090496805), not measured on a personal computer.
+These numbers were copied from the `benchmark` job of this pull request's CI run (job 151129635563), not measured on a personal computer.
 <!-- benchmark:end -->
