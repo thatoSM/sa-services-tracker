@@ -1,7 +1,8 @@
 # Deploying to AWS with Terraform
 
 > The step-by-step guide for a first-timer, including Neon, the ESP token and the email key, is
-> [`DEPLOY.md`](../DEPLOY.md) in the project root. Use that one.
+> [`DEPLOY.md`](../DEPLOY.md) in the project root, and the short ordered version is
+> [`docs/DEPLOY_CHECKLIST.md`](../docs/DEPLOY_CHECKLIST.md). Use those.
 
 **Status: written but never applied.** Nothing here has created a real server yet. Read it all
 before you run a command, because `terraform apply` creates things that cost money.
@@ -18,9 +19,10 @@ with no automatic backup. That is fine for a learning project and not for real u
 
 ## Rough cost
 
-A `t3.small` server, a 20 GB disk and a fixed IP are in the region of 15 to 20 US dollars a month.
-Check the current prices on the AWS pricing pages before you rely on this. Turn on the cost alert
-(`alert_email`) before you apply anything. `terraform destroy` removes everything.
+A `t3.small` server, a 20 GB disk and a fixed IP are in the region of 15 to 20 US dollars a month
+(set `instance_type = "t3.micro"` if the database is on Neon).
+Check the current prices on the AWS pricing pages before you rely on this. Create a $1 budget in the AWS console first (see the checklist), and set `alert_email`
+and `monthly_budget_usd`. A budget only emails you. It does not stop spending. `terraform destroy` removes everything.
 
 ## Secrets
 
@@ -37,12 +39,12 @@ Check the current prices on the AWS pricing pages before you rely on this. Turn 
 2. Go to the folder: `cd infra/terraform`. Copy `terraform.tfvars.example` to `terraform.tfvars`
    and put your email in `alert_email`. Check: `terraform init` ends with "successfully
    initialized". If it does not, read the red text and fix the folder or your internet first.
-3. Look before you build: `terraform plan`. Check that it lists around 13 to 14 things to add and
+3. Look before you build: `terraform plan`. Check that it lists about 14 things (15 with `alert_email`) to add and
    nothing to change or destroy. If anything looks wrong, stop and do not apply.
 4. Build: `terraform apply`, read the list, type `yes` only if you are happy.
    Check that it prints `website_url`, `ecr_repository_url` and `instance_id`.
 5. Add your ESP token (replace the text in quotes):
-   `aws ssm put-parameter --region eu-west-1 --name /sa-tracker/esp_token --type SecureString --value "YOUR_TOKEN"`
+   `aws ssm put-parameter --region eu-west-1 --name /sa-tracker/esp_token --type SecureString --overwrite --value "YOUR_TOKEN"`
 6. Push the Docker image. From the project folder:
    ```powershell
    $repo = terraform -chdir=infra/terraform output -raw ecr_repository_url

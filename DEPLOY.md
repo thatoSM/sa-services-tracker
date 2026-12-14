@@ -23,8 +23,8 @@ if a step does not match what you see, stop and tell me what the screen says.
 | AWS server | `t3.small` and `t3.micro` are listed as free-plan eligible. Without credit, a `t3.small` is roughly 15 US dollars a month | 0 on credit | eligibility: AWS EC2 docs; the monthly price is **unverified**, check the AWS pricing calculator |
 | AWS fixed IP | A public IPv4 address is charged by the hour, roughly 4 US dollars a month | uses credit | **unverified**, from memory |
 
-When the Free Plan ends, or if you upgrade, expect roughly 15 to 25 US dollars a month. Turn on the
-cost alert in step 6 and tear everything down (last section) when you are done.
+When the Free Plan ends, or if you upgrade, expect roughly 15 to 25 US dollars a month. Create the
+$1 budget alert in step 4 before you apply anything, and tear everything down (last section) when you are done.
 
 ## Step 1. Neon (the database)
 
@@ -101,8 +101,13 @@ cost alert in step 6 and tear everything down (last section) when you are done.
 5. Run `aws configure` and enter the key id, the secret, the region `eu-west-1`, and output `json`.
    Check: `aws sts get-caller-identity` prints your account number. If it works, go on. If it
    fails, run `aws configure` again.
-6. Billing safety: console, **Billing**, **Budgets**, make sure you understand the credit balance.
-   The Terraform below also creates a cost alert if you give it your email.
+6. Billing safety, do this before step 5. In the console search for **Billing and Cost Management**,
+   open **Budgets**, **Create budget**, **Use a template (simplified)**, **Monthly cost budget**, name it
+   `sa-tracker-1-dollar`, amount `1.00`, add your email, **Create budget**. Check it shows in the list.
+   If it does, go on. If not, do not apply anything. A budget only sends an email. It does not stop
+   spending, and AWS reports costs with a delay, so also check **Billing**, **Bills** the day after.
+   The Free Plan (not a budget) is what stops you paying, so choose **Free** when you sign up.
+   The Terraform below also creates a forecast-based alert if you give it your email.
 
 ## Step 5. Build the AWS pieces (plan, then apply)
 
@@ -112,11 +117,11 @@ Copy-Item terraform.tfvars.example terraform.tfvars
 notepad terraform.tfvars
 ```
 In the file, set `instance_type = "t3.micro"` (the database is now on Neon, so the small server is
-enough) and `alert_email = "you@example.com"`. Save and close.
+enough), `alert_email = "you@example.com"` and `monthly_budget_usd = 1`. Save and close.
 
 1. `terraform init`. Check it ends with "successfully initialized". If not, read the red text
    (usually no internet or a typo in the file).
-2. `terraform plan`. Check it lists things to add (around 15 or 16) and **no** changes or destroys. If it
+2. `terraform plan`. Check it lists things to add (about 15 with `alert_email` set, 14 without) and **no** changes or destroys. If it
    shows anything to destroy, stop.
 3. `terraform apply`. Read the list, type `yes`. This is the step that starts costing credit.
    Check it prints `website_url`, `ecr_repository_url` and `instance_id`. If it fails, copy the last
