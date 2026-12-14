@@ -148,7 +148,7 @@ The baseline is what the live site does today: the suburb's overall rate, the mo
 
 **Start with [`LAUNCH.md`](LAUNCH.md)**: the free path (Neon, Render, Brevo), the settings list, a one-command key check (`python -m app.verify`) and teardown.
 
-The full first-timer guide (Neon, ESP token, email key, AWS, costs, tear down) is in [`DEPLOY.md`](DEPLOY.md). None of it has been run end to end yet.
+The short ordered checklist is [`docs/DEPLOY_CHECKLIST.md`](docs/DEPLOY_CHECKLIST.md). The full first-timer guide (Neon, ESP token, email key, AWS, costs, tear down) is in [`DEPLOY.md`](DEPLOY.md). None of it has been run end to end yet.
 
 The Terraform code in `infra/terraform` describes a small AWS server. It has never been applied
 by the people who wrote it. Read `infra/README.md` before you run anything.
