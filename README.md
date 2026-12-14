@@ -153,6 +153,10 @@ The full first-timer guide (Neon, ESP token, email key, AWS, costs, tear down) i
 The Terraform code in `infra/terraform` describes a small AWS server. It has never been applied
 by the people who wrote it. Read `infra/README.md` before you run anything.
 
+## Later ideas
+
+Parked ideas for after v1 is deployed are in [`docs/V2_BACKLOG.md`](docs/V2_BACKLOG.md). None of them are built.
+
 ## Measured numbers
 
 Run `python scripts/benchmark.py` to measure the site. It needs a PostGIS database
