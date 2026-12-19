@@ -12,6 +12,11 @@ if a step does not match what you see, stop and tell me what the screen says.
 - Run `git status` before every `git add`, and never use `git add .`.
 - Do the steps in order. Each ends with a check: "if it works do X, if not do Y".
 
+**Which guide?** `LAUNCH.md` is the free route (Neon, Render, Brevo) and has the one-sitting
+deploy-day plan. This file is the AWS and Terraform route. It is the only route that uses
+Terraform, and it costs money once the AWS credit ends. Nothing in this repo ever runs
+`terraform apply` for you.
+
 ## Costs (checked 2026-12-13)
 
 | Service | What you use | Cost | Where I got it |
@@ -25,6 +30,30 @@ if a step does not match what you see, stop and tell me what the screen says.
 
 When the Free Plan ends, or if you upgrade, expect roughly 15 to 25 US dollars a month. Create the
 $1 budget alert in step 4 before you apply anything, and tear everything down (last section) when you are done.
+
+## What goes where (AWS route)
+
+Your local `.env` is for running things on your own computer. The AWS server cannot see it. It
+reads Parameter Store when it starts (step 6). The names match `.env.example`.
+
+| Setting | `.env` name | Parameter Store name | Type | Required? |
+|---|---|---|---|---|
+| Neon pooled string | `DATABASE_URL` | `/sa-tracker/database_url` | SecureString | yes (else the server runs its own slower database) |
+| Neon direct string | `MIGRATION_DATABASE_URL` | `/sa-tracker/migration_database_url` | SecureString | yes if you use the pooled string |
+| Site address | `BASE_URL` | `/sa-tracker/base_url` | String | yes, set after apply |
+| Brevo key | `BREVO_API_KEY` | `/sa-tracker/brevo_api_key` | SecureString | yes for real sign-in |
+| Verified sender | `MAIL_FROM` | `/sa-tracker/mail_from` | String | yes with Brevo |
+| ESP token | `ESP_TOKEN` | `/sa-tracker/esp_token` | SecureString | optional |
+| Poller on | `POLLER_ENABLED` | `/sa-tracker/poller_enabled` | String (`true`) | optional |
+| Poller minutes | `POLL_MINUTES` | `/sa-tracker/poll_minutes` | String | optional |
+| Cookie signing key | `SECRET_KEY` | `/sa-tracker/secret_key` | SecureString | Terraform makes it, you paste nothing |
+
+The server rewrites its settings every time it starts, so after you change a parameter run
+`sudo systemctl restart sa-tracker` (step 7 shows how to open the shell).
+
+These Terraform settings in `infra\terraform\terraform.tfvars` are not secret:
+`aws_region` (use `eu-west-1`), `instance_type` (use `t3.micro`) and `alert_email` plus
+`monthly_budget_usd` (your email and `1`).
 
 ## Step 1. Neon (the database)
 
@@ -176,7 +205,7 @@ Then sign in with your own email to test the whole chain (Brevo, the link, the c
 - Plain http only. Anyone on the same network as a visitor could read their sign-in link. Add https
   (a domain plus a load balancer or a proxy) before real users.
 - Neon's free database sleeps after 5 minutes idle, so the first request after a quiet period is slow.
-- The status-page poller is off unless you add `POLLER_ENABLED=true` to the server settings.
+- The status-page poller is off unless you add the Parameter Store value `/sa-tracker/poller_enabled` set to `true` (see the table above), then restart the service. The AWS server stays on, so the poller works there.
 - Nothing is backed up by me. Neon has its own restore features; read what the free plan includes.
 
 ## Tear down (do this when you are finished, or to stop all costs)
@@ -185,7 +214,7 @@ Then sign in with your own email to test the whole chain (Brevo, the link, the c
    Check it ends with "Destroy complete". It also deletes stored images.
 2. Delete the secrets you added by hand (Terraform does not know about them):
    ```powershell
-   aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url
+   aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url /sa-tracker/poller_enabled /sa-tracker/poll_minutes
    ```
 3. Delete the IAM user `terraform-sa-tracker` (IAM, Users, delete) so its key stops working.
 4. Neon: project **Settings**, **Delete project**. Brevo: delete the API key. ESP: revoke the token

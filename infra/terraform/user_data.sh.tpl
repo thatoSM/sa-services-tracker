@@ -29,6 +29,8 @@ ESP_TOKEN="$(opt_param /sa-tracker/esp_token)"
 BREVO_API_KEY="$(opt_param /sa-tracker/brevo_api_key)"
 MAIL_FROM="$(opt_param /sa-tracker/mail_from)"
 BASE_URL="$(opt_param /sa-tracker/base_url)"
+POLLER_ENABLED="$(opt_param /sa-tracker/poller_enabled)"
+POLL_MINUTES="$(opt_param /sa-tracker/poll_minutes)"
 SECRET_KEY="$(get_param /sa-tracker/secret_key)"
 
 if [ -z "$BASE_URL" ]; then
@@ -71,6 +73,8 @@ add_env BREVO_API_KEY "$BREVO_API_KEY"
 add_env MAIL_FROM "$MAIL_FROM"
 add_env BASE_URL "$BASE_URL"
 add_env SECRET_KEY "$SECRET_KEY"
+add_env POLLER_ENABLED "$POLLER_ENABLED"
+add_env POLL_MINUTES "$POLL_MINUTES"
 
 docker run --rm --network tracker --env-file "$ENV_FILE" "$IMAGE" alembic upgrade head
 
