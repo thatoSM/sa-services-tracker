@@ -46,6 +46,9 @@ reads Parameter Store when it starts (step 6). The names match `.env.example`.
 | ESP token | `ESP_TOKEN` | `/sa-tracker/esp_token` | SecureString | optional |
 | Poller on | `POLLER_ENABLED` | `/sa-tracker/poller_enabled` | String (`true`) | optional |
 | Poller minutes | `POLL_MINUTES` | `/sa-tracker/poll_minutes` | String | optional |
+| Push public key | `VAPID_PUBLIC_KEY` | `/sa-tracker/vapid_public_key` | String | optional (push alerts), set with the private key |
+| Push private key | `VAPID_PRIVATE_KEY` | `/sa-tracker/vapid_private_key` | SecureString | optional, secret |
+| Push contact | `VAPID_SUBJECT` | `/sa-tracker/vapid_subject` | String (`mailto:you@gmail.com`) | optional, use your real email |
 | Cookie signing key | `SECRET_KEY` | `/sa-tracker/secret_key` | SecureString | Terraform makes it, you paste nothing |
 
 The server rewrites its settings every time it starts, so after you change a parameter run
@@ -80,7 +83,7 @@ These Terraform settings in `infra\terraform\terraform.tfvars` are not secret:
    .\venv\Scripts\Activate.ps1
    alembic upgrade head
    ```
-   Check the last line mentions `0007` or later with no red error. If it works, go on. If you see a
+   Check the last line mentions `0009` or later with no red error. If it works, go on. If you see a
    connection or SSL error, re-copy the string with no spaces; if it says `postgis` is missing, redo step 3.
 7. Optional demo data (skip this for a real site): `python -m app.seed`.
 
@@ -171,6 +174,10 @@ aws ssm put-parameter --region $r --name /sa-tracker/mail_from --type String --o
 ```
 Check each prints a `Version` number. If one fails with access denied, `aws configure` may have the wrong key.
 
+Optional push alerts: run `python -m app.push_keys` on your computer and copy its three lines into
+the three `vapid_` parameters in the table above (same `aws ssm put-parameter` form, one per line,
+`SecureString` for the private key). Set both keys or neither. Then restart the service (step 7).
+
 Also set the website address once you know it (it is in `website_url`; it starts with `http://`):
 ```powershell
 aws ssm put-parameter --region $r --name /sa-tracker/base_url --type String --overwrite --value 'http://<the website_url address>'
@@ -214,7 +221,7 @@ Then sign in with your own email to test the whole chain (Brevo, the link, the c
    Check it ends with "Destroy complete". It also deletes stored images.
 2. Delete the secrets you added by hand (Terraform does not know about them):
    ```powershell
-   aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url /sa-tracker/poller_enabled /sa-tracker/poll_minutes
+   aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url /sa-tracker/poller_enabled /sa-tracker/poll_minutes /sa-tracker/vapid_public_key /sa-tracker/vapid_private_key /sa-tracker/vapid_subject
    ```
 3. Delete the IAM user `terraform-sa-tracker` (IAM, Users, delete) so its key stops working.
 4. Neon: project **Settings**, **Delete project**. Brevo: delete the API key. ESP: revoke the token
