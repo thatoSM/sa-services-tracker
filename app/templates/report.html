@@ -9,7 +9,7 @@
       <p>Thanks. Your report is saved. <a href="/incidents/{{ done }}">See the incident</a>.</p>
     {% endif %}
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
-    <form method="post" action="/report">
+    <form method="post" action="/report" id="report-form">
       <label>Service
         <select name="service_id" required>
           {% for s in services %}<option value="{{ s.id }}">{{ s.name }} ({{ s.category }})</option>{% endfor %}
@@ -18,8 +18,12 @@
       <label>What is wrong? <textarea name="description" required maxlength="500" rows="3"></textarea></label>
       <label>Latitude (for example -26.1076) <input type="number" name="latitude" step="any" required></label>
       <label>Longitude (for example 28.0567) <input type="number" name="longitude" step="any" required></label>
+      <button type="button" id="use-my-location" hidden>Use my location</button>
       <button type="submit">Send report</button>
     </form>
+    <p id="report-result" role="status"></p>
+    <p>With no signal, your report is saved on this phone and sent when you are back online.
+    Each report is sent once, and the same limits apply as for any other report.</p>
     <p>You can read a place's latitude and longitude by right-clicking it on
     <a href="https://www.openstreetmap.org">openstreetmap.org</a>.</p>
   {% endif %}

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outages - low data</title>
+<link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body>
 <h1>Open incidents</h1>
@@ -11,7 +12,7 @@
 {% if incidents %}
 <ul>
 {% for i in incidents %}
-<li><a href="/incidents/{{ i.id }}">{{ i.title }}</a> - {{ i.service }} - {{ i.stage|pretty }} - {{ i.confirmed_label }}</li>
+<li><a href="/incidents/{{ i.id }}">{{ i.title }}</a>{% if i.area %} ({{ i.area }}){% endif %} - {{ i.service }} - {{ i.stage|pretty }} - {{ i.confirmed_label }}</li>
 {% endfor %}
 </ul>
 {% else %}

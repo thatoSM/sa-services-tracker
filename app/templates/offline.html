@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Offline{% endblock %}
+{% block content %}
+  <h1>You are offline</h1>
+  <p>This page was not saved on this phone, so we cannot show it without a signal.</p>
+  <p>Try <a href="/lite">the low-data page</a> or <a href="/">the map</a>. If you opened them
+  once while online, the last saved copy shows here with an "Offline, as of" time.</p>
+  <p>You can still <a href="/report">write a report</a>. It is saved on this phone and sent when
+  you are back online.</p>
+{% endblock %}
