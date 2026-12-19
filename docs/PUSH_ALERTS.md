@@ -46,11 +46,10 @@ you. Do not put the private key anywhere except `.env` and Render's Environment 
 - The alert text always says how many people confirmed and that the reports come from the public.
   It never says official.
 
-## Working with the offline (PWA) service worker
+## How it fits with the offline (PWA) worker
 
-A page can have only one service worker. `app/static/push-sw.js` holds only the alert handlers.
-
-- If the PWA worker exists, it must contain `importScripts("/static/push-sw.js");` (near the top,
-  and the file must be in its precache list). `app/static/push.js` then reuses that worker.
-- If no other worker exists, `push.js` registers `/push-sw.js` (the same file, served from the site
-  root) by itself.
+A page can have only one service worker, and that is `app/static/sw.js`. It loads the alert
+handlers from `app/static/push-sw.js` with `importScripts`, so `push-sw.js` holds no caching code.
+`app/static/push.js` (the button) reuses the worker that `offline.js` registers, or registers
+`/sw.js` itself if it gets there first. If you change `push-sw.js`, change `VERSION` in `sw.js` too
+so phones fetch the new copy.

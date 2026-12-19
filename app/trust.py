@@ -11,9 +11,11 @@ so a weight runs from 0.2 to 1.0. A municipality account counts 1.0. Automatic c
 A past report is "confirmed" when its incident was logged by a different verified person.
 
 Why it is built this way: making many new accounts is cheap, so new accounts count for little.
-Ten brand-new accounts add up to 2.0, which is only "medium". It takes either time or a record
-of being right to reach "high". This slows down fake confidence. It does not stop a patient
-person with many real email addresses.
+An incident can only be updated by four people at most (one update per account, four stages after
+"reported"), so four brand-new accounts add up to 0.8, which is "low". It takes either time or a
+record of being right to get higher, and "high" needs both. This slows down fake confidence. It
+does not stop a patient person with many real email addresses. The checks behind these numbers
+are in docs/TUNING.md.
 """
 
 from datetime import datetime

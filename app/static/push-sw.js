@@ -1,6 +1,5 @@
-// Handles web push alerts. It has no caching code, so it can be loaded two ways:
-//   1. By the offline (PWA) service worker:  importScripts("/static/push-sw.js");
-//   2. On its own, registered from /push-sw.js, when no other service worker exists.
+// Handles web push alerts. It has no caching code. The offline service worker (sw.js) loads it
+// with importScripts("/static/push-sw.js"), because a page can have only one service worker.
 self.addEventListener("push", (event) => {
   let data = {};
   try {

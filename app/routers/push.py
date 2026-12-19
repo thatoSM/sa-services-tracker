@@ -1,10 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import auth, config, push
-from app.web import BASE_DIR, get_db
+from app.web import get_db
 
 router = APIRouter()
 
@@ -67,17 +66,3 @@ def unsubscribe(data: UnsubscribeIn, db: Session = Depends(get_db)) -> dict:
 def status(data: StatusIn, db: Session = Depends(get_db)) -> dict:
     """Is this browser following this suburb? (POST so the address stays out of server logs.)"""
     return {"subscribed": push.is_subscribed(db, data.endpoint, data.area_id)}
-
-
-@router.get("/push-sw.js", include_in_schema=False)
-def push_service_worker() -> FileResponse:
-    """The alert handler as its own worker, used only when the site has no other service worker.
-
-    It must be served from the site root so it can cover every page. The offline (PWA) worker
-    loads /static/push-sw.js with importScripts instead.
-    """
-    return FileResponse(
-        BASE_DIR / "static" / "push-sw.js",
-        media_type="text/javascript",
-        headers={"Cache-Control": "no-cache"},
-    )

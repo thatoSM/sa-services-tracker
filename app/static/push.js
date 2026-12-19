@@ -23,8 +23,9 @@
   }
 
   async function getRegistration() {
-    // If the offline service worker already exists it owns the page, so use it. Otherwise register ours.
-    return (await navigator.serviceWorker.getRegistration()) || navigator.serviceWorker.register("/push-sw.js");
+    // The offline worker (sw.js) imports the alert handler. Registering it again is harmless, and
+    // it means alerts work even if this script runs before offline.js has registered it.
+    return (await navigator.serviceWorker.getRegistration()) || navigator.serviceWorker.register("/sw.js");
   }
 
   async function setState(following) {

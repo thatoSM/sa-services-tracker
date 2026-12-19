@@ -366,12 +366,15 @@ def test_suburb_page_has_the_opt_in_button_and_no_auto_prompt(client, suburb):
     assert "not official" in html
 
 
-def test_alert_handler_is_served_from_the_site_root(client):
-    response = client.get("/push-sw.js")
-    assert response.status_code == 200
-    assert "javascript" in response.headers["content-type"]
-    assert "showNotification" in response.text
-    assert "notificationclick" in response.text
+def test_offline_worker_loads_the_alert_handler_and_saves_the_button_script():
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parent.parent / "app/static"
+    worker = (static / "sw.js").read_text()
+    assert 'importScripts("/static/push-sw.js")' in worker
+    assert '"/static/push.js"' in worker  # so the suburb page still works with no signal
+    handler = (static / "push-sw.js").read_text()
+    assert "showNotification" in handler and "notificationclick" in handler
 
 
 def test_push_script_only_asks_permission_after_a_click():

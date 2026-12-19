@@ -78,13 +78,14 @@ def restoration_estimate(session: Session, service: Service) -> dict | None:
 
 
 def _row_to_dict(row) -> dict:
-    incident, service, latitude, longitude, people = row
+    incident, service, latitude, longitude, people, area_name = row
     people = people or 0
     return {
         "id": incident.id,
         "title": incident.title,
         "service_id": service.id,
         "area_id": incident.area_id or service.area_id,
+        "area": area_name,
         "service": service.name,
         "category": service.category,
         "stage": Stage(incident.stage).name.lower(),
@@ -129,6 +130,7 @@ def list_incidents(
             func.ST_Y(Area.location),
             func.ST_X(Area.location),
             people.c.people,
+            Area.name,
         )
         .join(Service, Incident.service_id == Service.id)
         .outerjoin(Area, INCIDENT_AREA == Area.id)
@@ -217,6 +219,7 @@ def get_incident(session: Session, incident_id: int) -> dict | None:
             func.ST_Y(Area.location),
             func.ST_X(Area.location),
             people.c.people,
+            Area.name,
         )
         .join(Service, Incident.service_id == Service.id)
         .outerjoin(Area, INCIDENT_AREA == Area.id)

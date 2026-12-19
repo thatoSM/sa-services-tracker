@@ -151,3 +151,38 @@ def test_incident_area_is_used_by_the_api(client, session, world):
     body = client.get(f"/api/incidents?area_id={world['area'].id}").json()
     assert [i["id"] for i in body] == [made.incident_id]
     assert client.get(f"/api/incidents?area_id={world['cape'].id}").json() == []
+
+
+# ---------- the tuned numbers (see docs/TUNING.md) ----------
+
+
+def north_of(place, metres):
+    return (place[0] + metres / 111_320, place[1])
+
+
+def test_the_tuned_numbers_are_the_ones_the_rationale_describes():
+    from app.clustering import CLUSTER_RADIUS
+
+    assert CLUSTER_RADIUS == 2000
+    assert CLUSTER_GAP == timedelta(hours=6)
+
+
+def test_reports_1_5_km_apart_are_one_incident(session, world):
+    first = report(session, "alice", world["power"], SANDTON, 0)
+    second = report(session, "bob", world["power"], north_of(SANDTON, 1500), 10)
+    assert first.incident_id == second.incident_id
+
+
+def test_reports_2_5_km_apart_are_two_incidents(session, world):
+    first = report(session, "alice", world["power"], SANDTON, 0)
+    second = report(session, "bob", world["power"], north_of(SANDTON, 2500), 10)
+    assert first.incident_id != second.incident_id
+
+
+def test_a_long_outage_with_hours_between_reports_stays_one_incident(session, world):
+    """A big fault: a report every 5 hours is still the same outage, because the gap is 6 hours."""
+    ids = {
+        report(session, name, world["power"], SANDTON, 300 * n).incident_id
+        for n, name in enumerate(["alice", "bob", "carol"])
+    }
+    assert len(ids) == 1
