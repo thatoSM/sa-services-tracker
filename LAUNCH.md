@@ -34,7 +34,7 @@ new account and for Render to build. Do the approval-based sign-ups first so the
 |---|---|---|---|
 | 1 | Code ready, tests pass (section 3, step 1) and keys made (step 2) | 15 | no |
 | 2 | Brevo sign-up and sender (step 4). Start now, approval can take a while | 10 | yes, account |
-| 3 | ESP token (step 5), optional. Start now, it may need approval too | 10 | yes, account |
+| 3 | ESP token and push keys (step 5), optional. Start now, ESP may need approval too | 10 | yes, account |
 | 4 | Neon project, PostGIS, tables (step 3) | 15 | yes, account |
 | 5 | `python -m app.verify` until no `FAIL` (step 6) | 10 | no |
 | 6 | Render service and `BASE_URL` fix (steps 7 and 8) | 30 | yes, service |
@@ -83,6 +83,7 @@ Cloudflare (it only gets a DNS record, see step 9).
 | `BREVO_API_KEY` | yes | yes | no | no | Brevo, SMTP & API, API keys |
 | `MAIL_FROM` | yes | yes | no | no | the sender you verified in Brevo |
 | `ESP_TOKEN` | optional | optional | no | no | ESP, free token |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional | optional (all three, or none) | no | no | `python -m app.push_keys`, step 5 |
 | `POLLER_ENABLED` | no | leave `false` | no | no | |
 | `PORT` | no | no, Render sets it | no | no | |
 | `TEST_DATABASE_URL`, `BENCH_DATABASE_URL` | yes, local only | no | no | no | `docker compose up -d db` |
@@ -110,7 +111,7 @@ Cloudflare (it only gets a DNS record, see step 9).
    named `sa-tracker` in a Europe region. In **SQL Editor** run `CREATE EXTENSION IF NOT EXISTS postgis;`.
    Press **Connect**, copy the string with pooling **on** into `.env` as `DATABASE_URL=`, and the
    string with pooling **off** as `MIGRATION_DATABASE_URL=`. Check by running
-   `alembic upgrade head`: the last line should mention `0007`, with no red error. If it works,
+   `alembic upgrade head`: the last line should mention `0009`, with no red error. If it works,
    go on. If PostGIS is "not available", stop and tell me (the free plan may not allow it).
 
 4. **Brevo (email)** **[creates account]**. Sign up at https://www.brevo.com. Under
@@ -121,6 +122,11 @@ Cloudflare (it only gets a DNS record, see step 9).
 
 5. **EskomSePush (optional)** **[creates account]**. Go to https://esp.info, find the API section and
    ask for a free token. Put it in `.env` as `ESP_TOKEN=`. Skip this step if you do not want it; the site works without it.
+
+   **Push alerts (optional, free).** Run `python -m app.push_keys`. It prints three lines starting
+   `VAPID_PUBLIC_KEY=`, `VAPID_PRIVATE_KEY=` and `VAPID_SUBJECT=`. Paste all three into `.env`, and change
+   the subject to `mailto:` plus your real email. The private key is a secret. Skip this if you do not want
+   alerts; the site works without them. More in `docs/PUSH_ALERTS.md`.
 
 6. **Verify everything with one command:**
    ```powershell
@@ -135,13 +141,15 @@ Cloudflare (it only gets a DNS record, see step 9).
    - `DATABASE_URL`: connects, PostGIS is on, and the tables are at the newest migration.
    - `ESP_TOKEN`: the token works (`SKIP` if empty).
    - `BREVO_API_KEY`: the key works **and** `MAIL_FROM` is a verified sender.
+   - `VAPID_*`: the two keys are a matching pair (`SKIP` if empty, `WARN` if the subject is still `example.com`).
 
 7. **Render (the site)** **[creates service]**. This is the first step that puts the site online.
    Only do it when step 6 shows no `FAIL`. Go to https://render.com, sign up with GitHub, then
    **New**, **Web Service**, pick `thatoSM/sa-services-tracker`. Set **Language** to **Docker**,
    **Instance type** to **Free**, **Health check path** to `/health`. Under **Environment** add:
    `DATABASE_URL` (pooled Neon string), `SECRET_KEY` (the second key), `BREVO_API_KEY`, `MAIL_FROM`,
-   `BASE_URL` (put `https://sa-tracker.onrender.com` for now), and `ESP_TOKEN` if you have one.
+   `BASE_URL` (put `https://sa-tracker.onrender.com` for now), and `ESP_TOKEN` if you have one. For alerts also add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+   `VAPID_SUBJECT` (the same three values as `.env`).
    Press **Create Web Service** and wait for "Live". Do **not** run migrations from Render: you
    already ran `alembic upgrade head` against Neon in step 3.
 

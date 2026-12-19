@@ -58,7 +58,7 @@ Cost: free plan, 1 GB storage per project, 100 compute hours a month, sleeps aft
    Check it reports success. If it works, go on. If it says the extension is unavailable, stop and tell me.
 3. Press **Connect**. Copy the string with **Connection pooling** on (host contains `-pooler`) into
    `.env` as `DATABASE_URL=`. Switch pooling off, copy that string into `.env` as `MIGRATION_DATABASE_URL=`.
-4. Create the tables: `alembic upgrade head`. Check the last line mentions `0007` or later with no red error.
+4. Create the tables: `alembic upgrade head`. Check the last line mentions `0009` or later with no red error.
    If it works, go on. If you see a connection or SSL error, copy the strings again with no spaces.
 5. Run `python -m app.verify`. Check no line says `FAIL`. If one does, read its message and fix that line first.
 
@@ -179,7 +179,7 @@ then save. Terraform then makes a second, forecast-based alert on top of your co
 
 1. `cd infra\terraform` then `terraform destroy`, type `yes`. Check it ends with "Destroy complete".
 2. Delete the secrets you added by hand:
-   `aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url /sa-tracker/poller_enabled /sa-tracker/poll_minutes`
+   `aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url /sa-tracker/poller_enabled /sa-tracker/poll_minutes /sa-tracker/vapid_public_key /sa-tracker/vapid_private_key /sa-tracker/vapid_subject`
 3. Delete the IAM user `terraform-sa-tracker`, so its key stops working.
 4. Delete the Neon project and the Brevo API key.
 5. Check **Billing** the next day shows no running server or fixed IP.
