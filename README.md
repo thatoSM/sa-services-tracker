@@ -157,6 +157,8 @@ by the people who wrote it. Read `infra/README.md` before you run anything.
 
 Anything that costs money is in [`BACKLOG.md`](BACKLOG.md) with its cost and benefit, nothing there is bought or switched on.
 
+Why the clustering and trust numbers are what they are, and how they were checked, is in [`docs/TUNING.md`](docs/TUNING.md).
+
 Parked ideas for after v1 is deployed are in [`docs/V2_BACKLOG.md`](docs/V2_BACKLOG.md). None of them are built.
 
 ## Measured numbers
@@ -166,32 +168,32 @@ Run `python scripts/benchmark.py` to measure the site. It needs a PostGIS databa
 on every pull request and shows the table in the job summary.
 
 <!-- benchmark:start -->
-Measured by `scripts/benchmark.py` on a GitHub Actions runner, Python 3.13.18, 4 CPUs, on 2026-12-13, with 3000 made-up incidents, 1000 reports and 30 areas in PostGIS. Latency is the app answering in-process with the real database and real pages, 200 requests per page, no network, so real visitors will see more. Re-run it to refresh these numbers.
+Measured by `scripts/benchmark.py` on a GitHub Actions runner, Python 3.13.18, 4 CPUs, on 2026-12-19, with 3000 made-up incidents, 1000 reports and 30 areas in PostGIS. Latency is the app answering in-process with the real database and real pages, 200 requests per page, no network, so real visitors will see more. Re-run it to refresh these numbers.
 
 | What | p50 | p95 |
 |---|---|---|
-| `GET /api/incidents?limit=50` | 23.8 ms | 28.9 ms |
-| `GET /api/incidents/1` | 13.6 ms | 16.0 ms |
-| `GET /api/services` | 6.3 ms | 7.0 ms |
-| `GET /api/areas` | 65.3 ms | 68.2 ms |
-| `GET /api/municipalities` | 29.6 ms | 77.3 ms |
-| `GET /api/reports?limit=50` | 6.6 ms | 7.1 ms |
-| `GET /` | 31.1 ms | 33.3 ms |
-| `GET /lite` | 29.7 ms | 32.3 ms |
-| `GET /areas` | 65.5 ms | 67.5 ms |
-| `GET /municipalities` | 30.0 ms | 79.4 ms |
-| `GET /incidents/1` | 14.2 ms | 16.0 ms |
+| `GET /api/incidents?limit=50` | 21.8 ms | 24.5 ms |
+| `GET /api/incidents/1` | 13.2 ms | 14.8 ms |
+| `GET /api/services` | 5.6 ms | 6.0 ms |
+| `GET /api/areas` | 62.6 ms | 64.4 ms |
+| `GET /api/municipalities` | 29.3 ms | 84.8 ms |
+| `GET /api/reports?limit=50` | 6.1 ms | 6.7 ms |
+| `GET /` | 30.5 ms | 32.4 ms |
+| `GET /lite` | 29.1 ms | 31.7 ms |
+| `GET /areas` | 63.5 ms | 65.4 ms |
+| `GET /municipalities` | 30.2 ms | 88.3 ms |
+| `GET /incidents/1` | 13.9 ms | 15.6 ms |
 
 | What | Value |
 |---|---|
-| Tests | 211 passing |
-| Line coverage of `app/` | 88.4% |
-| Test suite time (with coverage) | 16.9 s |
+| Tests | 269 passing |
+| Line coverage of `app/` | 89.0% |
+| Test suite time (with coverage) | 24.8 s |
 | `/lite` page size | 21720 bytes |
 | `/` page size (HTML only) | 43073 bytes |
 | Leaflet js + css (self-hosted) | 162358 bytes |
 
 Not measured by this script, so still blank: Docker image size and monthly AWS cost (the Terraform has never been applied).
 
-These numbers were copied from the `benchmark` job of this pull request's CI run (job 151129635563), not measured on a personal computer.
+These numbers were copied from the `benchmark` job of pull request 33's CI run (job 155745715865), not measured on a personal computer.
 <!-- benchmark:end -->

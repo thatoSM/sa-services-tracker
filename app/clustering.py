@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.models import Incident, Report, Service
 from app.stages import Stage
 
+# Both numbers were checked on made-up outages. See docs/TUNING.md for the reasons.
 CLUSTER_GAP = timedelta(hours=6)
 LOOKBACK = timedelta(days=7)
 
