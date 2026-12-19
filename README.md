@@ -155,6 +155,8 @@ by the people who wrote it. Read `infra/README.md` before you run anything.
 
 ## Later ideas
 
+Anything that costs money is in [`BACKLOG.md`](BACKLOG.md) with its cost and benefit, nothing there is bought or switched on.
+
 Parked ideas for after v1 is deployed are in [`docs/V2_BACKLOG.md`](docs/V2_BACKLOG.md). None of them are built.
 
 ## Measured numbers

@@ -179,7 +179,7 @@ then save. Terraform then makes a second, forecast-based alert on top of your co
 
 1. `cd infra\terraform` then `terraform destroy`, type `yes`. Check it ends with "Destroy complete".
 2. Delete the secrets you added by hand:
-   `aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url`
+   `aws ssm delete-parameters --region eu-west-1 --names /sa-tracker/database_url /sa-tracker/migration_database_url /sa-tracker/esp_token /sa-tracker/brevo_api_key /sa-tracker/mail_from /sa-tracker/base_url /sa-tracker/poller_enabled /sa-tracker/poll_minutes`
 3. Delete the IAM user `terraform-sa-tracker`, so its key stops working.
 4. Delete the Neon project and the Brevo API key.
 5. Check **Billing** the next day shows no running server or fixed IP.

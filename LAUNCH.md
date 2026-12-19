@@ -15,6 +15,40 @@ sign-in emails, **EskomSePush** is optional. **Cloudflare** is only needed if yo
 - Run `git status` before every `git add`. Never `git add .`.
 - If a step does not match your screen, stop and tell me what the screen says.
 
+## 0. Deploy day in one sitting
+
+Block about three hours with nothing else on. The only slow parts are waiting for Brevo to approve a
+new account and for Render to build. Do the approval-based sign-ups first so they run in the background.
+
+**Before you sit down (10 minutes, nothing is created):**
+
+- [ ] Docker Desktop is running, and `git`, `python` and PowerShell open from the project folder.
+- [ ] You can open the email address you will use as the sender (Brevo emails it a link).
+- [ ] A place for secrets that is not a chat: a password manager, or just your `.env`.
+- [ ] You are on `main` and up to date: `git checkout main; git pull`.
+- [ ] Browser tabs ready: neon.com, brevo.com, esp.info, render.com. (aws.amazon.com only for the AWS route.)
+
+**Order and rough time:**
+
+| # | What | Minutes | Creates something online? |
+|---|---|---|---|
+| 1 | Code ready, tests pass (section 3, step 1) and keys made (step 2) | 15 | no |
+| 2 | Brevo sign-up and sender (step 4). Start now, approval can take a while | 10 | yes, account |
+| 3 | ESP token (step 5), optional. Start now, it may need approval too | 10 | yes, account |
+| 4 | Neon project, PostGIS, tables (step 3) | 15 | yes, account |
+| 5 | `python -m app.verify` until no `FAIL` (step 6) | 10 | no |
+| 6 | Render service and `BASE_URL` fix (steps 7 and 8) | 30 | yes, service |
+| 7 | Live test: sign in, make a report, check the map (step 8) | 15 | no |
+| 8 | Optional: municipality account (step 10) | 5 | no |
+
+If Brevo has not approved you yet, the site still works for browsing. Sign-in emails need Brevo, so wait for
+the approval email before the live test. Stopping after step 5 is safe: nothing is public until Render.
+
+**Terraform and AWS are not part of this free route.** If you want to rehearse the AWS route without
+creating anything, open `DEPLOY.md` and stop before its step 5 `terraform apply`. The commands
+`terraform init`, `terraform validate` and `terraform plan` create nothing. `terraform apply` is the only one
+that starts charges, and nobody should run it until you have set the $1 budget alert described in `DEPLOY.md`.
+
 ## 1. Accounts and services
 
 Prices checked on 2026-12-13. **Unverified** means I could not confirm it from the company's own page.
@@ -36,6 +70,7 @@ better) and AWS (it costs money once the 6-month credit ends).
 ## 2. Settings: what each one is and where it is pasted
 
 The full list with comments is in `.env.example`. "Render" means the service's **Environment** tab.
+On the AWS route the same settings go in Parameter Store instead of Render; the names are in `DEPLOY.md`.
 Nothing is pasted in GitHub Actions (CI makes its own throwaway database and needs no secrets) or in
 Cloudflare (it only gets a DNS record, see step 9).
 
@@ -134,7 +169,21 @@ Cloudflare (it only gets a DNS record, see step 9).
 - Free Render has no disk. Nothing is stored there, all data lives in Neon.
 - Nothing here has been run against the real services yet. The checks in step 6 are the first real test.
 
-## 5. Teardown
+## 5. If something fails
+
+| What you see | Most likely cause | What to do |
+|---|---|---|
+| `python -m app.verify` says `DATABASE_URL` cannot connect | a space or quote copied with the string, or Neon was asleep | copy the string again, run verify a second time (the first call wakes Neon) |
+| `alembic upgrade head` says `postgis` or `geometry` is missing | step 3 SQL was not run in this Neon project | run `CREATE EXTENSION IF NOT EXISTS postgis;` in the Neon SQL Editor, then migrate again |
+| Verify says Brevo sender not verified | you have not clicked Brevo's email link | open the Brevo email, click the link, run verify again |
+| Brevo says 401 | key copied wrongly | generate a new key, paste it again |
+| Sign-in email never arrives | spam folder, or Brevo account not approved yet | check spam, then Brevo's inbox for a message from their team |
+| Sign-in link in the email opens `localhost` | `BASE_URL` on Render is wrong | edit `BASE_URL` on Render, wait for the redeploy, ask for a new link |
+| Render build fails | a missing `Dockerfile` setting | in the service, Language must be **Docker**; send me the last red lines of the build log |
+| Render says live but the page takes a minute | free service was asleep | wait, then reload. This is normal |
+| `/health` fails | the app crashed at start | Render, **Logs** tab, send me the last 30 lines |
+
+## 6. Teardown
 
 1. Render: open the service, **Settings**, scroll to **Delete Web Service**.
 2. Neon: open the project, **Settings**, **Delete project**.
