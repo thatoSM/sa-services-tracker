@@ -80,6 +80,7 @@ OpenStreetMap, Docker, GitHub Actions and Terraform (AWS).
 | `/municipalities` | Response scorecard per municipality |
 | `/signin` | Ask for a sign-in link |
 | `/lite` | Plain page, no map or scripts, for slow or costly data |
+| `/manifest.webmanifest`, `/sw.js`, `/offline` | Make the site installable and usable offline, see `docs/OFFLINE.md` |
 | `/docs` | Interactive description of the open API |
 | `/health` | Returns `{"status": "ok"}` |
 
