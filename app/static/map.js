@@ -14,7 +14,12 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 fetch("/api/incidents")
-  .then((response) => response.json())
+  .then((response) => {
+    // The service worker adds this header when it hands back a saved copy (no signal).
+    const asOf = response.headers.get("x-offline-as-of");
+    if (asOf && window.SAOffline) window.SAOffline.showBadge(asOf);
+    return response.json();
+  })
   .then((incidents) => {
     const points = [];
     for (const incident of incidents) {

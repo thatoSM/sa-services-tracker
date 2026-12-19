@@ -96,8 +96,13 @@ class Report(Base):
     incident_id: Mapped[int | None] = mapped_column(ForeignKey("incidents.id"))
     area_id: Mapped[int | None] = mapped_column(ForeignKey("areas.id"))  # nearest area, or the service's
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
+    # A random id the phone makes once per report. If the phone sends the same report twice
+    # (a bad signal, a retry from the offline queue), the second send finds this row.
+    client_id: Mapped[str | None] = mapped_column(String(64))
 
     service: Mapped["Service"] = relationship(back_populates="reports")
+
+    __table_args__ = (UniqueConstraint("user_id", "client_id", name="uq_report_user_client"),)
 
 
 class User(Base):

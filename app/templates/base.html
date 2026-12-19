@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SA Services Status Tracker{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1b3a57">
+  <script src="/static/offline.js"></script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -22,6 +25,7 @@
     <a href="/signin">Sign in</a>
     {% endif %}
   </header>
+  <p id="queue-status" class="offline-badge" role="status" hidden></p>
   <main>{% block content %}{% endblock %}</main>
   <footer>
     <p>Reports come from the public. "Confirmed by N people" counts different accounts
