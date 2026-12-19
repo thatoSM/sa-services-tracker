@@ -44,3 +44,9 @@ MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@localhost")
 # The status-page poller. It stays off unless you turn it on, so tests and demos never call out.
 POLLER_ENABLED = os.getenv("POLLER_ENABLED", "false").lower() == "true"
 POLL_MINUTES = int(os.getenv("POLL_MINUTES", "5"))
+
+# Web push alerts (free, no third party account). Make the pair with: python -m app.push_keys
+# Leave both empty to switch alerts off. VAPID_SUBJECT is how push services can reach the site's owner.
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY") or None
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY") or None
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:admin@example.com")

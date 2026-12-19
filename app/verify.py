@@ -175,8 +175,37 @@ def check_email(http: httpx.Client | None = None) -> Result:
     )
 
 
+def check_push() -> Result:
+    """The two VAPID keys must both be set and the private one must make the public one."""
+    public, private = config.VAPID_PUBLIC_KEY, config.VAPID_PRIVATE_KEY
+    if not public and not private:
+        return Result("VAPID_*", SKIP, "not set (push alerts stay off). Make keys: python -m app.push_keys")
+    if not (public and private):
+        return Result("VAPID_*", FAIL, "set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY, or neither")
+    try:
+        from py_vapid import Vapid
+
+        from app.push import _RAW_POINT, _b64
+
+        derived = _b64(Vapid.from_string(private_key=private).public_key.public_bytes(*_RAW_POINT))
+    except Exception:
+        return Result("VAPID_*", FAIL, "VAPID_PRIVATE_KEY is not a valid key. Make a new pair: python -m app.push_keys")
+    if derived != public:
+        return Result("VAPID_*", FAIL, "the two keys are not a pair. Copy both lines from one run of python -m app.push_keys")
+    if not config.VAPID_SUBJECT.startswith(("mailto:", "https://")) or "example.com" in config.VAPID_SUBJECT:
+        return Result("VAPID_SUBJECT", WARN, "set it to mailto:your-real-email so push services can contact you")
+    return Result("VAPID_*", OK, "keys match, push alerts are on")
+
+
 def run_all() -> list[Result]:
-    return [check_secret_key(), check_base_url(), check_database(), check_esp(), check_email()]
+    return [
+        check_secret_key(),
+        check_base_url(),
+        check_database(),
+        check_esp(),
+        check_email(),
+        check_push(),
+    ]
 
 
 def main() -> int:

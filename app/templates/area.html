@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ record.area }}{% endblock %}
+{% block head %}<script src="/static/push.js" defer></script>{% endblock %}
 {% block content %}
   <p><a href="/areas">&larr; All suburbs</a></p>
   <h1>{{ record.area }}</h1>
@@ -12,4 +13,11 @@
   </ul>
   <p>Uptime is the share of time with no logged incident open. It comes from public
   reports, so it is a record of what people reported, not a measurement.</p>
+  <section id="push-box" data-area-id="{{ record.area_id }}">
+    <h2>Alerts</h2>
+    <p>Get a notification on this device when an incident in {{ record.area }} moves to a new
+    stage. It is free and optional. Alerts say how many people confirmed, and are not official.</p>
+    <button type="button" hidden>Alert me about this suburb</button>
+    <p class="push-message" aria-live="polite"></p>
+  </section>
 {% endblock %}

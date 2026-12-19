@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app import config
-from app.routers import api, areas, auth, municipalities, pages, reports
+from app.routers import api, areas, auth, municipalities, pages, push, reports
 from app.web import BASE_DIR
 
 
@@ -57,6 +57,7 @@ app.include_router(areas.router)
 app.include_router(municipalities.router)
 app.include_router(reports.router)
 app.include_router(pages.router)
+app.include_router(push.router)
 
 
 @app.get("/health")
