@@ -31,6 +31,9 @@ MAIL_FROM="$(opt_param /sa-tracker/mail_from)"
 BASE_URL="$(opt_param /sa-tracker/base_url)"
 POLLER_ENABLED="$(opt_param /sa-tracker/poller_enabled)"
 POLL_MINUTES="$(opt_param /sa-tracker/poll_minutes)"
+VAPID_PUBLIC_KEY="$(opt_param /sa-tracker/vapid_public_key)"
+VAPID_PRIVATE_KEY="$(opt_param /sa-tracker/vapid_private_key)"
+VAPID_SUBJECT="$(opt_param /sa-tracker/vapid_subject)"
 SECRET_KEY="$(get_param /sa-tracker/secret_key)"
 
 if [ -z "$BASE_URL" ]; then
@@ -75,6 +78,9 @@ add_env BASE_URL "$BASE_URL"
 add_env SECRET_KEY "$SECRET_KEY"
 add_env POLLER_ENABLED "$POLLER_ENABLED"
 add_env POLL_MINUTES "$POLL_MINUTES"
+add_env VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY"
+add_env VAPID_PRIVATE_KEY "$VAPID_PRIVATE_KEY"
+add_env VAPID_SUBJECT "$VAPID_SUBJECT"
 
 docker run --rm --network tracker --env-file "$ENV_FILE" "$IMAGE" alembic upgrade head
 
