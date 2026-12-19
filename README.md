@@ -155,6 +155,8 @@ by the people who wrote it. Read `infra/README.md` before you run anything.
 
 ## Later ideas
 
+Why the clustering and trust numbers are what they are, and how they were checked, is in [`docs/TUNING.md`](docs/TUNING.md).
+
 Parked ideas for after v1 is deployed are in [`docs/V2_BACKLOG.md`](docs/V2_BACKLOG.md). None of them are built.
 
 ## Measured numbers
