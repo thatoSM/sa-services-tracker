@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import push
 from app.models import Incident, IncidentUpdate, User, utc_now
 from app.stages import Stage, StageError
 
@@ -92,6 +93,8 @@ def advance_stage(
     except IntegrityError as error:
         session.rollback()
         raise StageError("This account has already updated this incident.") from error
+    # Alerts are best effort and never undo or block the stage change that was just saved.
+    push.notify_stage_change(session, incident, confidence(session, incident.id))
     return incident
 
 

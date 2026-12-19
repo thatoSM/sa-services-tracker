@@ -129,3 +129,18 @@ class MagicLink(Base):
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
     expires_at: Mapped[datetime]
     used_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class PushSubscription(Base):
+    """One browser that asked for alerts about one suburb. No account is needed to subscribe."""
+
+    __tablename__ = "push_subscriptions"
+    __table_args__ = (UniqueConstraint("endpoint", "area_id", name="uq_push_endpoint_area"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint: Mapped[str] = mapped_column(String(1000))  # the browser's private push address
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    area_id: Mapped[int] = mapped_column(ForeignKey("areas.id"), index=True)
+    ip_hash: Mapped[str] = mapped_column(String(64))  # hashed IP, for spam limits
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)

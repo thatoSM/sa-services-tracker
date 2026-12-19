@@ -145,6 +145,10 @@ Generator seed 7: 12 made-up suburbs, 540 days from 2025-01-01 to 2026-06-24, 25
 The baseline is what the live site does today: the suburb's overall rate, the most common window in the whole city, and the suburb's median length. Duration is scored only on days that really had an outage. These figures are for made-up data and only show the code works.
 <!-- forecast:end -->
 
+## Push alerts
+
+Free, opt-in browser alerts when an incident in a followed suburb changes stage. Off until you set keys. See [docs/PUSH_ALERTS.md](docs/PUSH_ALERTS.md).
+
 ## Deploying
 
 **Start with [`LAUNCH.md`](LAUNCH.md)**: the free path (Neon, Render, Brevo), the settings list, a one-command key check (`python -m app.verify`) and teardown.

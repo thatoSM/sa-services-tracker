@@ -137,5 +137,32 @@ def test_env_example_holds_no_real_looking_secret():
     text = (Path(__file__).resolve().parent.parent / ".env.example").read_text()
     for line in text.splitlines():
         key, _, value = line.partition("=")
-        if key in {"SECRET_KEY", "BREVO_API_KEY", "ESP_TOKEN", "SMTP_PASSWORD"}:
+        if key in {"SECRET_KEY", "BREVO_API_KEY", "ESP_TOKEN", "SMTP_PASSWORD", "VAPID_PRIVATE_KEY", "VAPID_PUBLIC_KEY"}:
             assert value == "", key
+
+
+def test_vapid_check_skip_pair_and_mismatch(monkeypatch):
+    from app import push
+    from app.verify import check_push
+
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", None)
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", None)
+    assert check_push().status == "SKIP"
+
+    public, private = push.generate_keys()
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", private)
+    assert check_push().status == "FAIL"  # only one half set
+
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", public)
+    monkeypatch.setattr(config, "VAPID_SUBJECT", "mailto:me@gmail.com")
+    result = check_push()
+    assert result.status == "OK" and private not in result.message
+
+    monkeypatch.setattr(config, "VAPID_SUBJECT", "mailto:you@example.com")
+    assert check_push().status == "WARN"
+
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", push.generate_keys()[0])
+    assert check_push().status == "FAIL"  # not a pair
+
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", "garbage")
+    assert check_push().status == "FAIL"

@@ -3,7 +3,10 @@
 // an "Offline, as of <time>" badge so nobody mistakes an old copy for live news.
 //
 // Change VERSION when this file or the saved shell files change. Old caches are deleted.
-const VERSION = "v1";
+const VERSION = "v2";
+
+// Web push alerts (push and notificationclick handlers) live in their own file.
+importScripts("/static/push-sw.js");
 const SHELL = `sat-shell-${VERSION}`;
 const PAGES = "sat-pages"; // last good copy of each page (offline.js deletes it on sign-out)
 const API = "sat-api"; // last good /api/incidents answer
@@ -14,6 +17,7 @@ const SHELL_FILES = [
   "/offline",
   "/static/style.css",
   "/static/offline.js",
+  "/static/push.js",
   "/static/map.js",
   "/static/vendor/leaflet/leaflet.css",
   "/static/vendor/leaflet/leaflet.js",
